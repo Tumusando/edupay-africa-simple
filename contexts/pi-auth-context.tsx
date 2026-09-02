@@ -27,10 +27,9 @@ interface PiAuthResult {
 
 declare global {
   interface Window {
-    Pi: {
-      init: (config: { version: string; sandbox?: boolean }) => Promise<void>;
-      authenticate: (scopes: string[]) => Promise<PiAuthResult>;
-    };
+    // The Pi SDK is loaded at runtime by a script tag. Keep this declaration
+    // compatible with the active payment page's SDK surface.
+    Pi: any;
   }
 }
 
