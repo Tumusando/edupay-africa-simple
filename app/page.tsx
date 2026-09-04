@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { PI_PAYMENT_CONFIG } from "@/lib/pi-platform";
 
 declare global {
@@ -17,7 +18,6 @@ import { FeaturesSection } from "@/components/features-section";
 import { CTASection } from "@/components/cta-section";
 import { MobileNav } from "@/components/mobile-nav";
 import { QuickActionsBar } from "@/components/quick-actions-bar";
-import { StudentRegistration } from "@/components/student-registration";
 import { OnlineCoursesPreview } from "@/components/online-courses-preview";
 import { Footer } from "@/components/footer";
 import { LiveChatWidget } from "@/components/live-chat-widget";
@@ -28,6 +28,7 @@ export default function HomePage() {
   const [sdkReady, setSdkReady] = useState(false);
   const [sdkError, setSdkError] = useState<string | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [piAccessToken, setPiAccessToken] = useState<string | null>(null);
   const [paymentInProgress, setPaymentInProgress] = useState(false);
   const initialized = useRef(false);
 
@@ -80,6 +81,7 @@ export default function HomePage() {
       setLoading(true);
       setUsername(null);
       setIsAuthenticated(false);
+      setPiAccessToken(null);
 
       if (!sdkReady || !window.Pi) {
         alert(sdkError || "Pi SDK is not ready");
@@ -100,6 +102,7 @@ export default function HomePage() {
       if (user && auth?.accessToken) {
         setUsername(user);
         setIsAuthenticated(true);
+        setPiAccessToken(auth.accessToken);
         console.info("[pi-payment] authentication completed", { username: user });
       } else {
         setUsername(null);
@@ -118,18 +121,22 @@ export default function HomePage() {
   const handleLogout = () => {
     setUsername(null);
     setIsAuthenticated(false);
+    setPiAccessToken(null);
 
     alert("Logged out");
   };
 
   const callPaymentRoute = async (
     path: "/api/payments/approve" | "/api/payments/complete",
-    body: Record<string, string>
+    body: Record<string, string | number>
   ) => {
     const response = await fetch(path, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
+      ...(piAccessToken
+        ? { headers: { "Content-Type": "application/json", Authorization: `Bearer ${piAccessToken}` } }
+        : {}),
     });
 
     const data = await response.json().catch(() => ({}));
@@ -172,7 +179,10 @@ export default function HomePage() {
           txid: string
         ) => {
           console.info("[pi-payment] requesting server completion", { paymentId, txid });
-          await callPaymentRoute("/api/payments/complete", { paymentId, txid });
+          await callPaymentRoute("/api/payments/complete", {
+            paymentId,
+            txid,
+          });
           console.info("[pi-payment] payment completed", { paymentId, txid });
 
           alert("Payment successful 🎉");
@@ -208,22 +218,21 @@ export default function HomePage() {
           <>
             <h2>Welcome to EduPay Africa, {username} 👋</h2>
 
-            <button
-              onClick={handlePayment}
-              disabled={paymentInProgress || !sdkReady || !isAuthenticated}
-              style={{
-                marginTop: 10,
-                padding: "12px 20px",
-                background: "#00b894",
-                color: "#fff",
-                border: "none",
-                borderRadius: 8,
-                cursor: paymentInProgress ? "wait" : "pointer",
-                opacity: paymentInProgress ? 0.7 : 1,
-              }}
+            <Link
+              href="/learning"
+              style={{ display: "inline-block", marginTop: 10, padding: "12px 20px", background: "#00b894", color: "#fff", borderRadius: 8 }}
             >
-              {paymentInProgress ? "Processing Pi payment..." : "Pay with Pi 💰"}
-            </button>
+              Browse verified courses
+            </Link>
+
+            <br />
+
+            <Link
+              href="/history"
+              style={{ display: "inline-block", marginTop: 10, color: "#6c5ce7" }}
+            >
+              View transaction history
+            </Link>
 
             <br />
 
@@ -268,7 +277,6 @@ export default function HomePage() {
       {/* APP CONTENT */}
       <main>
         <HeroSection />
-        <StudentRegistration />
         <OnlineCoursesPreview />
         <ServicesManager />
         <StatsSection />

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { PI_PLATFORM_API_BASE_URL } from "@/lib/pi-platform";
+import { getPaidCourse, getPiPayment, verifyPiAccessToken } from "@/lib/payment-records";
 
 export async function POST(req: Request) {
   try {
@@ -12,6 +13,15 @@ export async function POST(req: Request) {
       );
     }
 
+    const accessToken = req.headers
+      .get("authorization")
+      ?.replace(/^Bearer\s+/i, "")
+      .trim();
+    if (!accessToken) {
+      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    }
+    const user = await verifyPiAccessToken(accessToken);
+
     const apiKey = process.env.PI_API_KEY?.trim();
     if (!apiKey) {
       console.error("[pi-payment] approval configuration error: PI_API_KEY is unavailable");
@@ -21,8 +31,14 @@ export async function POST(req: Request) {
       );
     }
 
+    const payment = await getPiPayment(apiKey, paymentId.trim());
+    if (payment.user_uid !== user.uid) {
+      return NextResponse.json({ error: "Payment does not belong to the authenticated Pi user" }, { status: 403 });
+    }
+    getPaidCourse(payment);
+
     const response = await fetch(
-      `${PI_PLATFORM_API_BASE_URL}/payments/${encodeURIComponent(paymentId)}/approve`,
+      `${PI_PLATFORM_API_BASE_URL}/payments/${encodeURIComponent(payment.identifier)}/approve`,
       {
         method: "POST",
         headers: {

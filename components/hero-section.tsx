@@ -21,7 +21,7 @@ export function HeroSection() {
 
         <p className="text-lg md:text-xl text-muted-foreground leading-relaxed text-pretty max-w-2xl mx-auto">
           EduPay Africa empowers schools, students, and educators across Africa with digital fee management,
-          payroll, scholarships, and more using Pi cryptocurrency on GCV.
+          learning and education tools with Pi payments where verified checkout is available.
         </p>
 
         <div className="flex flex-col sm:flex-row gap-3 justify-center pt-4">

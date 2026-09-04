@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { BookOpen, Video, Clock, Users, Code, Calculator, Beaker, Globe, Cpu, Brain } from "lucide-react"
+import Link from "next/link"
 
 const courses = [
   {
@@ -172,9 +173,11 @@ export function OnlineCoursesPreview() {
                 </div>
               </div>
 
-              <Button className="w-full" size="sm">
-                <Video className="w-4 h-4 mr-2" />
-                Start Course
+              <Button className="w-full" size="sm" asChild>
+                <Link href="/learning">
+                  <Video className="w-4 h-4 mr-2" />
+                  View verified courses
+                </Link>
               </Button>
             </CardContent>
           </Card>
@@ -182,8 +185,8 @@ export function OnlineCoursesPreview() {
       </div>
 
       <div className="text-center">
-        <Button size="lg" variant="outline">
-          Browse All Courses
+        <Button size="lg" variant="outline" asChild>
+          <Link href="/learning">Browse verified courses</Link>
         </Button>
       </div>
     </section>

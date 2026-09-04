@@ -26,7 +26,7 @@ export function Footer() {
               <h3 className="text-lg font-semibold">Official EduPay Africa Pi Wallet</h3>
             </div>
             <p className="text-sm text-muted-foreground mb-4">
-              All education payments are processed through our secure Pi Network wallet on GCV blockchain
+              Verified course payments are processed through Pi Network. Other listed services are not yet available for payment.
             </p>
             <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
               <div className="flex-1 bg-background p-3 rounded-lg border break-all font-mono text-xs sm:text-sm">
@@ -164,7 +164,7 @@ export function Footer() {
         {/* Bottom Bar */}
         <div className="border-t pt-8 flex flex-col sm:flex-row justify-between items-center gap-4">
           <p className="text-sm text-muted-foreground text-center sm:text-left">
-            © {new Date().getFullYear()} EduPay Africa. All rights reserved. Powered by Pi Network GCV.
+            © {new Date().getFullYear()} EduPay Africa. All rights reserved. Powered by Pi Network.
           </p>
           <div className="flex gap-4 text-xs text-muted-foreground">
             <a href="#" className="hover:text-primary transition-colors">
