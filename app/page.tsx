@@ -28,8 +28,6 @@ export default function HomePage() {
   const [sdkReady, setSdkReady] = useState(false);
   const [sdkError, setSdkError] = useState<string | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [piAccessToken, setPiAccessToken] = useState<string | null>(null);
-  const [paymentInProgress, setPaymentInProgress] = useState(false);
   const initialized = useRef(false);
 
   useEffect(() => {
@@ -81,7 +79,6 @@ export default function HomePage() {
       setLoading(true);
       setUsername(null);
       setIsAuthenticated(false);
-      setPiAccessToken(null);
 
       if (!sdkReady || !window.Pi) {
         alert(sdkError || "Pi SDK is not ready");
@@ -102,7 +99,6 @@ export default function HomePage() {
       if (user && auth?.accessToken) {
         setUsername(user);
         setIsAuthenticated(true);
-        setPiAccessToken(auth.accessToken);
         console.info("[pi-payment] authentication completed", { username: user });
       } else {
         setUsername(null);
@@ -121,91 +117,7 @@ export default function HomePage() {
   const handleLogout = () => {
     setUsername(null);
     setIsAuthenticated(false);
-    setPiAccessToken(null);
-
     alert("Logged out");
-  };
-
-  const callPaymentRoute = async (
-    path: "/api/payments/approve" | "/api/payments/complete",
-    body: Record<string, string | number>
-  ) => {
-    const response = await fetch(path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      ...(piAccessToken
-        ? { headers: { "Content-Type": "application/json", Authorization: `Bearer ${piAccessToken}` } }
-        : {}),
-    });
-
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok || data.success !== true) {
-      throw new Error(data.error || `Pi payment request failed (${response.status})`);
-    }
-  };
-
-  const handlePayment = async () => {
-    try {
-      if (!sdkReady || !window.Pi) {
-        alert("Pi SDK not ready");
-        return;
-      }
-
-      if (!isAuthenticated) {
-        alert("Please authenticate with Pi before making a payment");
-        return;
-      }
-
-      setPaymentInProgress(true);
-
-      const paymentData = {
-        amount: 0.01,
-        memo: "EduPay Test Payment",
-        metadata: {
-          type: "test-payment",
-        },
-      };
-
-      await window.Pi.createPayment(paymentData, {
-        onReadyForServerApproval: async (paymentId: string) => {
-          console.info("[pi-payment] requesting server approval", { paymentId });
-          await callPaymentRoute("/api/payments/approve", { paymentId });
-          console.info("[pi-payment] server approval completed", { paymentId });
-        },
-
-        onReadyForServerCompletion: async (
-          paymentId: string,
-          txid: string
-        ) => {
-          console.info("[pi-payment] requesting server completion", { paymentId, txid });
-          await callPaymentRoute("/api/payments/complete", {
-            paymentId,
-            txid,
-          });
-          console.info("[pi-payment] payment completed", { paymentId, txid });
-
-          alert("Payment successful 🎉");
-        },
-
-        onCancel: (paymentId: string) => {
-          console.info("[pi-payment] payment cancelled", { paymentId });
-          setPaymentInProgress(false);
-          alert("Payment cancelled");
-        },
-
-        onError: (error: any) => {
-          console.error("[pi-payment] payment error", error);
-          setPaymentInProgress(false);
-          alert("Payment failed");
-        },
-      });
-    } catch (error) {
-      console.error("[pi-payment] payment flow failed", error);
-      alert(error instanceof Error ? error.message : "Payment failed");
-    } finally {
-      setPaymentInProgress(false);
-    }
   };
 
   return (

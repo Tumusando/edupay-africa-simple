@@ -1,57 +1,174 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { COURSES, courseMemo, type Course } from "@/lib/courses";
+import { useEffect, useRef, useState } from "react";
 
-declare global { interface Window { Pi: any } }
+declare global {
+  interface Window {
+    Pi: any;
+  }
+}
 
-async function piToken() {
+type Course = {
+  id: string;
+  title: string;
+  instructor: string;
+  level: string;
+  duration: string;
+  piAmount: number;
+};
+
+async function initializePi() {
   const deadline = Date.now() + 10_000;
   while (!window.Pi && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 100));
   if (!window.Pi) throw new Error("Open EduPay Africa in Pi Browser to purchase a course.");
-  await window.Pi.init({ version: "2.0", sandbox: true });
-  const auth = await window.Pi.authenticate(["username", "payments"], () => {});
-  if (!auth?.accessToken) throw new Error("Pi authentication failed.");
-  return auth.accessToken as string;
+
+  // Pi.init configures the browser SDK synchronously. Awaiting its internal
+  // bridge promise can leave a Sandbox page permanently at "Preparing Pi…".
+  window.Pi.init({ version: "2.0", sandbox: true });
 }
 
 async function paymentRequest(path: string, body: Record<string, string>, token: string) {
-  const response = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
+  // Pi Sandbox can load a Vercel Preview through its query-string bypass without
+  // retaining the bypass cookie for a later API request. Preserve only Vercel's
+  // two bypass parameters so approval/completion reach the same Preview.
+  const requestUrl = new URL(path, window.location.origin);
+  for (const name of ["x-vercel-protection-bypass", "x-vercel-set-bypass-cookie"]) {
+    const value = new URLSearchParams(window.location.search).get(name);
+    if (value) requestUrl.searchParams.set(name, value);
+  }
+  const response = await fetch(`${requestUrl.pathname}${requestUrl.search}`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
   const data = await response.json().catch(() => ({}));
   if (!response.ok || data.success !== true) throw new Error(data.error || "Payment verification failed.");
 }
 
-export function CourseCatalog() {
+export function CourseCatalog({ courses }: { courses: Course[] }) {
   const [message, setMessage] = useState<string | null>(null);
   const [paying, setPaying] = useState<string | null>(null);
+  const [sdkReady, setSdkReady] = useState(false);
+  const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [connecting, setConnecting] = useState<string | null>(null);
+  const paymentInitiationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const buy = async (course: Course) => {
-    try {
-      setMessage(null); setPaying(course.id);
-      const token = await piToken();
-      await window.Pi.createPayment({ amount: course.piAmount, memo: courseMemo(course), metadata: { service: "course", courseId: course.id } }, {
-        onReadyForServerApproval: (paymentId: string) => paymentRequest("/api/payments/approve", { paymentId }, token),
-        onReadyForServerCompletion: async (paymentId: string, txid: string) => {
-          await paymentRequest("/api/payments/complete", { paymentId, txid }, token);
-          window.location.assign(`/learning/${encodeURIComponent(course.id)}`);
-        },
-        onCancel: () => setMessage("Payment cancelled. No course was unlocked."),
-        onError: () => setMessage("Payment could not be completed. No course was unlocked."),
+  const clearPaymentInitiationTimer = () => {
+    if (paymentInitiationTimer.current !== null) {
+      clearTimeout(paymentInitiationTimer.current);
+      paymentInitiationTimer.current = null;
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    initializePi()
+      .then(() => {
+        if (active) setSdkReady(true);
+      })
+      .catch((error) => {
+        if (active) {
+          setMessage(
+            error instanceof Error
+              ? `Pi checkout is unavailable: ${error.message}`
+              : "Pi checkout is unavailable. Open the app from its Pi Sandbox URL and try again."
+          );
+        }
       });
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Payment could not be started."); }
-    finally { setPaying(null); }
+    return () => {
+      active = false;
+      clearPaymentInitiationTimer();
+    };
+  }, []);
+
+  const connectPi = async (courseId: string) => {
+    try {
+      setMessage(null);
+      setConnecting(courseId);
+      const auth = await window.Pi.authenticate(
+        ["username", "payments"],
+        // Pi specifies a synchronous callback here. The SDK calls it only for
+        // an already-submitted payment that still needs server completion.
+        () => undefined
+      );
+      if (!auth?.accessToken) throw new Error("Pi authentication did not return an access token.");
+      setAccessToken(auth.accessToken);
+      setMessage("Pi connected. Tap Pay with Pi & unlock to open the payment sheet.");
+    } catch (error) {
+      setMessage(error instanceof Error ? `Pi authentication error: ${error.message}` : "Pi authentication failed.");
+    } finally {
+      setConnecting((current) => current === courseId ? null : current);
+    }
+  };
+
+  const buy = (course: Course) => {
+    if (!accessToken) {
+      void connectPi(course.id);
+      return;
+    }
+
+    const token = accessToken;
+    try {
+      setMessage(null);
+      setPaying(course.id);
+      clearPaymentInitiationTimer();
+      // Pi should call its first payment callback immediately after opening its
+      // native flow. Without this recovery path a failed launch leaves exactly
+      // one course stuck on "Waiting for Pi…" forever.
+      paymentInitiationTimer.current = setTimeout(() => {
+        setPaying((current) => current === course.id ? null : current);
+        setMessage("Pi did not start the payment flow. Please try again.");
+        paymentInitiationTimer.current = null;
+      }, 15_000);
+      // Keep this invocation directly in the checkout gesture. In particular,
+      // do not await Pi.authenticate here: Pi Browser needs this call to be the
+      // action that follows the user's Pay tap.
+      void Promise.resolve(window.Pi.createPayment({ amount: course.piAmount, memo: `EduPay course:${course.id}`, metadata: { service: "course", courseId: course.id } }, {
+        onReadyForServerApproval: async (paymentId: string) => {
+          clearPaymentInitiationTimer();
+          try {
+            await paymentRequest("/api/payments/approve", { paymentId }, token);
+          } catch (error) {
+            setPaying(null);
+            setMessage(error instanceof Error ? `Pi payment approval error: ${error.message}` : "Pi payment approval failed.");
+            throw error;
+          }
+        },
+        onReadyForServerCompletion: async (paymentId: string, txid: string) => {
+          clearPaymentInitiationTimer();
+          try {
+            await paymentRequest("/api/payments/complete", { paymentId, txid }, token);
+            window.location.assign(`/learning/${encodeURIComponent(course.id)}`);
+          } catch (error) {
+            setPaying(null);
+            setMessage(error instanceof Error ? `Pi payment completion error: ${error.message}` : "Pi payment completion failed.");
+            throw error;
+          }
+        },
+        onCancel: () => { clearPaymentInitiationTimer(); setPaying(null); setMessage("Payment cancelled. No course was unlocked."); },
+        onError: (error: unknown) => {
+          clearPaymentInitiationTimer();
+          setPaying(null);
+          setMessage(error instanceof Error ? `Pi payment error: ${error.message}` : "Pi payment could not be started. No course was unlocked.");
+        },
+      })).catch((error: unknown) => {
+        clearPaymentInitiationTimer();
+        setPaying(null);
+        setMessage(error instanceof Error ? `Pi payment error: ${error.message}` : "Pi payment could not be started. No course was unlocked.");
+      });
+    } catch (error) {
+      clearPaymentInitiationTimer();
+      setPaying(null);
+      setMessage(error instanceof Error ? error.message : "Payment could not be started.");
+    }
   };
 
   return <main className="container mx-auto max-w-5xl px-4 py-10 pb-24">
     <Link href="/" className="text-sm text-primary">← Back to EduPay Africa</Link>
     <h1 className="mt-5 text-3xl font-bold">Online courses</h1>
-    <p className="mt-2 text-muted-foreground">Choose a course, pay in Pi inside Pi Browser, then return here to learn. Course access is unlocked only after Pi confirms the payment.</p>
+    <p className="mt-2 text-muted-foreground">Choose a course and complete the verified Pi Sandbox payment. Course access is unlocked only after Pi confirms the payment.</p>
     {message && <p role="alert" className="mt-4 rounded-md bg-muted p-3">{message}</p>}
-    <div className="mt-8 grid gap-4 md:grid-cols-3">{COURSES.map((course) => <article key={course.id} className="rounded-lg border bg-card p-5">
+    <div className="mt-8 grid gap-4 md:grid-cols-3">{courses.map((course) => <article key={course.id} className="rounded-lg border bg-card p-5">
       <p className="text-sm text-muted-foreground">{course.level} · {course.duration}</p><h2 className="mt-2 text-xl font-semibold">{course.title}</h2><p className="mt-1 text-sm">Instructor: {course.instructor}</p>
-      <p className="mt-4 text-lg font-bold">π{course.piAmount}</p><p className="mt-1 text-xs text-muted-foreground">GCV/community reference value: 1 Pi = USD 314,159. This is an EduPay Africa community reference, not an official Pi Network price, market price, exchange rate, or redemption guarantee.</p>
-      <button onClick={() => buy(course)} disabled={paying !== null} className="mt-5 w-full rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground disabled:opacity-60">{paying === course.id ? "Waiting for Pi…" : "Pay with Pi & unlock"}</button>
+      <p className="mt-4 text-lg font-bold">π{course.piAmount}</p><p className="mt-1 text-xs text-muted-foreground">Pi Sandbox verification enrollment</p><p className="mt-1 text-xs text-muted-foreground">GCV/community reference value: 1 Pi = USD 314,159. This is an EduPay Africa community reference, not an official Pi Network price, market price, exchange rate, or redemption guarantee.</p>
+      <button onClick={() => buy(course)} disabled={paying !== null || connecting !== null || !sdkReady} className="mt-5 w-full rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground disabled:opacity-60">{paying === course.id ? "Waiting for Pi…" : connecting === course.id ? "Connecting to Pi…" : sdkReady && !accessToken ? "Connect Pi to pay" : sdkReady ? "Pay with Pi & unlock" : "Preparing Pi…"}</button>
       <p className="mt-3 text-xs text-muted-foreground">Payment ID and Transaction ID (TxID) will be available in your receipt after completion.</p>
     </article>)}</div>
   </main>;

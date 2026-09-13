@@ -1,5 +1,4 @@
 import "./globals.css";
-import Script from "next/script";
 
 export default function RootLayout({
   children,
@@ -9,11 +8,8 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        {/* ✅ Load Pi SDK correctly */}
-        <Script
-          src="https://sdk.minepi.com/pi-sdk.js"
-          strategy="beforeInteractive"
-        />
+        {/* Pi requires its SDK to be loaded as a browser script before client code. */}
+        <script src="https://sdk.minepi.com/pi-sdk.js" />
         {children}
       </body>
     </html>

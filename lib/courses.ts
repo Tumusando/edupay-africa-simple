@@ -1,3 +1,8 @@
+import "server-only";
+
+export const GCV_COMMUNITY_REFERENCE_VALUE = 314_159;
+export const SANDBOX_COURSE_PI_AMOUNT = 0.01;
+
 export type Course = {
   id: string;
   title: string;
@@ -8,8 +13,9 @@ export type Course = {
   lessons: { title: string; summary: string }[];
 };
 
-// This is the authoritative catalogue. The browser may display these values,
-// but payment routes validate against this module again on the server.
+// This is the authoritative, server-only course catalogue. Pi Sandbox course
+// access is intentionally priced at the single verified test amount below;
+// production service USD values have not yet been approved.
 export const COURSES: Course[] = [
   {
     id: "web-development-fundamentals",
@@ -17,7 +23,7 @@ export const COURSES: Course[] = [
     instructor: "Yves Habimana",
     level: "Beginner",
     duration: "8 weeks",
-    piAmount: 12,
+    piAmount: SANDBOX_COURSE_PI_AMOUNT,
     lessons: [
       { title: "Welcome and learning plan", summary: "Set up your study routine and course workspace." },
       { title: "HTML foundations", summary: "Build a structured, accessible web page." },
@@ -31,7 +37,7 @@ export const COURSES: Course[] = [
     instructor: "Patrick Muhire",
     level: "Beginner",
     duration: "10 weeks",
-    piAmount: 14,
+    piAmount: SANDBOX_COURSE_PI_AMOUNT,
     lessons: [
       { title: "Python setup", summary: "Prepare a local learning environment." },
       { title: "Variables and data", summary: "Work with Python values and collections." },
@@ -45,7 +51,7 @@ export const COURSES: Course[] = [
     instructor: "Dr. Patrick Nsengimana",
     level: "Beginner",
     duration: "10 weeks",
-    piAmount: 15,
+    piAmount: SANDBOX_COURSE_PI_AMOUNT,
     lessons: [
       { title: "Blockchain basics", summary: "Understand distributed ledgers and wallets." },
       { title: "Transactions and consensus", summary: "Learn how networks validate transactions." },
@@ -61,4 +67,15 @@ export function getCourse(courseId: string) {
 
 export function courseMemo(course: Course) {
   return `EduPay course:${course.id}`;
+}
+
+export function getCourseCatalog() {
+  return COURSES.map(({ id, title, instructor, level, duration, piAmount }) => ({
+    id,
+    title,
+    instructor,
+    level,
+    duration,
+    piAmount,
+  }));
 }
