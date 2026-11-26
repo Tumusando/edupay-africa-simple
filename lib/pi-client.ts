@@ -43,9 +43,20 @@ export function forgetPayment(uid: string, id: string) {
 export async function connectPi() {
   await initializePi();
   const incomplete = new Set<string>();
-  const auth = await window.Pi.authenticate(["username", "payments"], (payment: { identifier?: string }) => {
-    if (payment?.identifier) incomplete.add(payment.identifier);
-  });
+  let authTimer: ReturnType<typeof setTimeout> | undefined;
+  let auth: any;
+  try {
+    auth = await Promise.race([
+      window.Pi.authenticate(["username", "payments"], (payment: { identifier?: string }) => {
+        if (payment?.identifier) incomplete.add(payment.identifier);
+      }),
+      new Promise<never>((_, reject) => {
+        authTimer = setTimeout(() => reject(new Error("Pi sign-in did not respond. Close this page and reopen the app through its registered Testnet app in Pi Browser. If this continues, check the app URL in Pi Developer Portal. No payment was started.")), 30000);
+      }),
+    ]);
+  } finally {
+    clearTimeout(authTimer);
+  }
   if (!auth?.accessToken || !auth?.user?.uid) throw new Error("Pi authentication did not finish");
   try {
     const stored = JSON.parse(sessionStorage.getItem(storageKey(auth.user.uid)) || "[]");
