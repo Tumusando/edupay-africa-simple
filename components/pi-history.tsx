@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { connectPi } from "@/lib/pi-client";
 
 type Payment = {
   receipt_number: string;
@@ -18,18 +19,7 @@ type Payment = {
   completed_at: string;
 };
 
-async function getPiAccessToken() {
-  const deadline = Date.now() + 10_000;
-  while (!window.Pi && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  if (!window.Pi) throw new Error("Pi SDK is unavailable");
-  await Promise.resolve(window.Pi.init({ version: "2.0", sandbox: true }));
-  const auth = await window.Pi.authenticate(["username", "payments"], () => {});
-  if (!auth?.accessToken) throw new Error("Pi authentication failed");
-  return auth.accessToken as string;
-}
-
+async function getPiAccessToken() { return (await connectPi()).accessToken; }
 export function PiHistory() {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [error, setError] = useState<string | null>(null);

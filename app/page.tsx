@@ -1,204 +1,40 @@
-"use client";
-
-import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { Wallet, FileCheck2, GraduationCap, ArrowRight } from "lucide-react";
 import { PI_PAYMENT_CONFIG } from "@/lib/pi-platform";
-
-declare global {
-  interface Window {
-    Pi: any;
-  }
-}
-
-// UI Components
-import { HeroSection } from "@/components/hero-section";
-import { ServicesManager } from "@/components/services-manager";
-import { StatsSection } from "@/components/stats-section";
-import { FeaturesSection } from "@/components/features-section";
-import { CTASection } from "@/components/cta-section";
-import { MobileNav } from "@/components/mobile-nav";
-import { QuickActionsBar } from "@/components/quick-actions-bar";
-import { OnlineCoursesPreview } from "@/components/online-courses-preview";
-import { Footer } from "@/components/footer";
-import { LiveChatWidget } from "@/components/live-chat-widget";
+import { PRICING_NOTICE } from "@/lib/pricing";
 
 export default function HomePage() {
-  const [username, setUsername] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [sdkReady, setSdkReady] = useState(false);
-  const [sdkError, setSdkError] = useState<string | null>(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const initialized = useRef(false);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const initializePi = async () => {
-      const deadline = Date.now() + 10_000;
-      while (!window.Pi && Date.now() < deadline) {
-        await new Promise((resolve) => setTimeout(resolve, 100));
-      }
-
-      if (!window.Pi) {
-        throw new Error("Pi SDK did not load. Open this app in Pi Browser and try again.");
-      }
-
-      if (!initialized.current) {
-        await Promise.resolve(
-          window.Pi.init({
-            version: PI_PAYMENT_CONFIG.sdkVersion,
-            sandbox: PI_PAYMENT_CONFIG.sandbox,
-          })
-        );
-        initialized.current = true;
-      }
-
-      if (!cancelled) {
-        setSdkReady(true);
-        setSdkError(null);
-        console.info("[pi-payment] SDK initialized for Sandbox");
-      }
-    };
-
-    initializePi().catch((error) => {
-      console.error("[pi-payment] SDK initialization failed", error);
-      if (!cancelled) {
-        setSdkError(
-          error instanceof Error ? error.message : "Pi SDK initialization failed"
-        );
-      }
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const handleLogin = async () => {
-    try {
-      setLoading(true);
-      setUsername(null);
-      setIsAuthenticated(false);
-
-      if (!sdkReady || !window.Pi) {
-        alert(sdkError || "Pi SDK is not ready");
-        return;
-      }
-
-      const auth = await window.Pi.authenticate(
-        ["username", "payments"],
-        (payment: { identifier?: string }) => {
-          console.warn("[pi-payment] incomplete Pi payment found", {
-            paymentId: payment?.identifier,
-          });
-        }
-      );
-
-      const user = auth?.user?.username;
-
-      if (user && auth?.accessToken) {
-        setUsername(user);
-        setIsAuthenticated(true);
-        console.info("[pi-payment] authentication completed", { username: user });
-      } else {
-        setUsername(null);
-        setIsAuthenticated(false);
-        alert("Login failed");
-      }
-    } catch (err) {
-      console.error("AUTH ERROR:", err);
-
-      alert("Authentication failed");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleLogout = () => {
-    setUsername(null);
-    setIsAuthenticated(false);
-    alert("Logged out");
-  };
-
-  return (
-    <div className="min-h-screen bg-background">
-      <MobileNav />
-
-      {/* AUTH AREA */}
-      <div style={{ textAlign: "center", padding: 20 }}>
-        {username ? (
-          <>
-            <h2>Welcome to EduPay Africa, {username} 👋</h2>
-
-            <Link
-              href="/learning"
-              style={{ display: "inline-block", marginTop: 10, padding: "12px 20px", background: "#00b894", color: "#fff", borderRadius: 8 }}
-            >
-              Browse verified courses
-            </Link>
-
-            <br />
-
-            <Link
-              href="/history"
-              style={{ display: "inline-block", marginTop: 10, color: "#6c5ce7" }}
-            >
-              View transaction history
-            </Link>
-
-            <br />
-
-            <button
-              onClick={handleLogout}
-              style={{
-                marginTop: 10,
-                padding: "10px 16px",
-                background: "#d63031",
-                color: "#fff",
-                border: "none",
-                borderRadius: 6,
-                cursor: "pointer",
-              }}
-            >
-              Logout
-            </button>
-          </>
-        ) : (
-          <button
-            onClick={handleLogin}
-            disabled={loading || !sdkReady}
-            style={{
-              padding: "12px 20px",
-              background: "#6c5ce7",
-              color: "#fff",
-              border: "none",
-              borderRadius: 8,
-              cursor: "pointer",
-            }}
-          >
-            {loading ? "Loading..." : sdkReady ? "Login with Pi" : "Preparing Pi..."}
-          </button>
-        )}
-        {sdkError && (
-          <p role="alert" style={{ color: "#d63031", marginTop: 12 }}>
-            {sdkError}
-          </p>
-        )}
-      </div>
-
-      {/* APP CONTENT */}
-      <main>
-        <HeroSection />
-        <OnlineCoursesPreview />
-        <ServicesManager />
-        <StatsSection />
-        <FeaturesSection />
-        <CTASection />
-      </main>
-
-      <Footer />
-      <QuickActionsBar />
-      <LiveChatWidget />
-    </div>
-  );
+  return <div className="min-h-screen bg-background text-foreground">
+    <header className="border-b"><nav className="container mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-5">
+      <Link href="/" className="text-xl font-bold">EduPay <span className="text-primary">Africa</span></Link>
+      <div className="flex gap-5 text-sm"><Link href="/fees">School fees</Link><Link href="/history">Receipts</Link><Link href="/schools">School office</Link><Link href="/support">Support</Link></div>
+    </nav></header>
+    <main className="container mx-auto max-w-6xl px-5">
+      <section className="grid items-center gap-10 py-16 md:grid-cols-2 md:py-24">
+        <div><p className="mb-5 text-sm font-semibold uppercase tracking-widest text-primary">Education starts with access</p>
+          <h1 className="text-4xl font-bold leading-tight md:text-6xl">School fees.<br />Paid with Pi.<br />Clearly recorded.</h1>
+          <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted-foreground">One place for families to view school-issued invoices, pay in Pi and keep a verifiable record of every completed payment.</p>
+          <Link className="mt-8 inline-flex items-center gap-3 rounded-lg bg-primary px-6 py-3 font-semibold text-primary-foreground" href="/fees">View my school fees <ArrowRight size={18} /></Link>
+          <p className="mt-4 text-sm text-muted-foreground">{PI_PAYMENT_CONFIG.network === "mainnet" ? "Connect using your Pi account." : "Currently in " + PI_PAYMENT_CONFIG.network + " testing. No real school fees are settled."}</p>
+        </div>
+        <div className="rounded-2xl border bg-card p-8 shadow-sm">
+          <GraduationCap className="mb-6 text-primary" size={40} /><h2 className="text-2xl font-semibold">Your school. Your invoice.</h2>
+          <ol className="mt-7 space-y-6">
+            <li><strong>01 · Connect with Pi</strong><p className="mt-1 text-muted-foreground">Access invoices assigned to your account.</p></li>
+            <li><strong>02 · Check the details</strong><p className="mt-1 text-muted-foreground">Confirm the school, student, balance and agreed Pi price.</p></li>
+            <li><strong>03 · Pay and keep your receipt</strong><p className="mt-1 text-muted-foreground">Track confirmed Pi payments and school acknowledgement separately.</p></li>
+          </ol>
+        </div>
+      </section>
+      <section className="grid gap-5 pb-14 md:grid-cols-3">
+        {[{Icon: Wallet, title: "Pi payments", text: "Invoices are paid through Pi Browser. No wallet passphrase is collected."},
+          {Icon: FileCheck2, title: "Clear records", text: "Payment IDs, transaction IDs and receipts help you follow up on every completed payment."},
+          {Icon: GraduationCap, title: "Education first", text: "School fees are our focus. More education services will be added as they become ready."}].map(item =>
+          <article key={item.title} className="rounded-xl border p-6"><item.Icon className="mb-4 text-primary" size={25} /><h2 className="font-semibold">{item.title}</h2><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.text}</p></article>)}
+      </section>
+      <section className="mb-12 rounded-xl bg-muted p-6"><h2 className="font-semibold">An agreed community reference</h2><p className="mt-2 max-w-4xl text-sm leading-relaxed text-muted-foreground">{PRICING_NOTICE}</p></section>
+      {PI_PAYMENT_CONFIG.network !== "mainnet" && <p className="mb-10 text-sm">Other education services: <Link className="text-primary underline" href="/learning">explore the course checkout prototype</Link>. Full learning content is still in preparation.</p>}
+    </main>
+    <footer className="border-t"><div className="container mx-auto flex max-w-6xl flex-wrap justify-between gap-4 px-5 py-7 text-sm text-muted-foreground"><span>EduPay Africa · School fees and education services</span><div className="flex gap-5"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/support">Support</Link></div></div></footer>
+  </div>;
 }

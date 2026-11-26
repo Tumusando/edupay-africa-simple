@@ -1,0 +1,66 @@
+"use client";
+import { PI_PAYMENT_CONFIG } from "@/lib/pi-platform";
+declare global { interface Window { Pi: any; } }
+let initialized = false;
+export async function initializePi() {
+  const deadline = Date.now() + 10000;
+  while (!window.Pi && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 100));
+  if (!window.Pi) throw new Error("Pi did not load. Open EduPay in Pi Browser and retry.");
+  if (!initialized) {
+    // Configure synchronously: the Sandbox bridge promise can stay unresolved.
+    const result = window.Pi.init({ version: PI_PAYMENT_CONFIG.sdkVersion, sandbox: PI_PAYMENT_CONFIG.sandbox });
+    initialized = true;
+    void Promise.resolve(result).catch(() => { initialized = false; });
+  }
+}
+export async function piRequest(path: string, token: string, body?: object) {
+  const url = new URL(path, window.location.origin);
+  for (const name of ["x-vercel-protection-bypass", "x-vercel-set-bypass-cookie"]) {
+    const value = new URLSearchParams(window.location.search).get(name);
+    if (value) url.searchParams.set(name, value);
+  }
+  const response = await fetch(url.pathname + url.search, {
+    method: body ? "POST" : "GET", headers: { Authorization: "Bearer " + token, ...(body ? { "Content-Type": "application/json" } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {}), cache: "no-store", signal: AbortSignal.timeout(30000),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Request failed. Check payment before trying again.");
+  return data;
+}
+const storageKey = (uid: string) => "edupay-pending:" + PI_PAYMENT_CONFIG.network + ":" + uid;
+export function rememberPayment(uid: string, id: string) {
+  try {
+    const ids: string[] = JSON.parse(sessionStorage.getItem(storageKey(uid)) || "[]");
+    sessionStorage.setItem(storageKey(uid), JSON.stringify([...new Set([...ids, id])]));
+  } catch { /* Recovery still uses Pi's incomplete-payment callback. */ }
+}
+export function forgetPayment(uid: string, id: string) {
+  try {
+    const ids: string[] = JSON.parse(sessionStorage.getItem(storageKey(uid)) || "[]");
+    sessionStorage.setItem(storageKey(uid), JSON.stringify(ids.filter(value => value !== id)));
+  } catch { /* Storage may be unavailable in Pi Browser. */ }
+}
+export async function connectPi() {
+  await initializePi();
+  const incomplete = new Set<string>();
+  const auth = await window.Pi.authenticate(["username", "payments"], (payment: { identifier?: string }) => {
+    if (payment?.identifier) incomplete.add(payment.identifier);
+  });
+  if (!auth?.accessToken || !auth?.user?.uid) throw new Error("Pi authentication did not finish");
+  try {
+    const stored = JSON.parse(sessionStorage.getItem(storageKey(auth.user.uid)) || "[]");
+    if (Array.isArray(stored)) stored.filter(id => typeof id === "string").forEach(id => incomplete.add(id));
+  } catch { /* Optional recovery hints; server remains authoritative. */ }
+  const recoveryErrors: string[] = [];
+  for (const paymentId of incomplete) {
+    rememberPayment(auth.user.uid, paymentId);
+    try {
+      const result = await piRequest("/api/payments/reconcile", auth.accessToken, { paymentId });
+      if (result.status === "completed" || result.status === "cancelled") forgetPayment(auth.user.uid, paymentId);
+      else recoveryErrors.push("Payment " + paymentId + " is still pending. Check its status before paying again.");
+    } catch {
+      recoveryErrors.push("Payment " + paymentId + " needs another status check. Do not pay twice.");
+    }
+  }
+  return { accessToken: auth.accessToken as string, user: auth.user as { uid: string; username: string }, recoveryErrors };
+}

@@ -1,0 +1,77 @@
+import "server-only";
+import { ApiError } from "@/lib/api-errors";
+import { PI_PLATFORM_API_BASE_URL, assertPaymentsEnabled } from "@/lib/pi-platform";
+import { getPiPayment, getPaidService, markCompletionPending, markCompleted, unlockCourse, piApiKey, type PiUser } from "@/lib/payment-records";
+import { reserveSchoolFee, recordSchoolFeePayment, releaseSchoolFee } from "@/lib/school-fees";
+
+async function ownedPayment(paymentId: string, user: PiUser) {
+  const key = piApiKey();
+  const payment = await getPiPayment(key, paymentId);
+  if (payment.user_uid !== user.uid) throw new ApiError("This payment belongs to another Pi user", 403);
+  return { key, payment };
+}
+async function piAction(key: string, id: string, action: string, body: object = {}) {
+  return fetch(PI_PLATFORM_API_BASE_URL + "/payments/" + encodeURIComponent(id) + "/" + action, {
+    method: "POST", headers: { Authorization: "Key " + key, "Content-Type": "application/json" },
+    body: JSON.stringify(body), signal: AbortSignal.timeout(15000),
+  });
+}
+export async function approvePayment(paymentId: string, user: PiUser) {
+  assertPaymentsEnabled();
+  const { key, payment } = await ownedPayment(paymentId, user);
+  if (payment.status.cancelled || payment.status.user_cancelled || payment.status.developer_completed) throw new ApiError("Payment is no longer awaiting approval", 409);
+  const service = await getPaidService(payment);
+  if (service.kind === "school-fee") await reserveSchoolFee(payment, service.invoiceNumber);
+  // Leave the reservation intact on an ambiguous timeout. Reconciliation checks Pi.
+  if (!payment.status.developer_approved) {
+    const response = await piAction(key, paymentId, "approve");
+    if (!response.ok) throw new ApiError("Pi approval was not confirmed. Use Check payment before trying again.", 502);
+  }
+  return { success: true };
+}
+export async function completePayment(paymentId: string, user: PiUser, expectedTxid?: string) {
+  const { key, payment } = await ownedPayment(paymentId, user);
+  if (payment.status.cancelled || payment.status.user_cancelled) {
+    await releaseSchoolFee(payment);
+    return { success: true, status: "cancelled" };
+  }
+  const txid = payment.transaction?.txid;
+  if (!txid) return { success: true, status: "pending" };
+  if (expectedTxid && txid !== expectedTxid) throw new ApiError("Transaction does not match Pi's record", 409);
+  const service = await getPaidService(payment);
+  await markCompletionPending({ paymentId, txid, user, piAmount: payment.amount,
+    serviceReference: service.kind === "course" ? service.course.title : service.serviceReference });
+  if (!payment.status.developer_completed) {
+    const response = await piAction(key, paymentId, "complete", { txid });
+    if (!response.ok) {
+      // Pi may have completed an earlier request before the connection failed.
+      const current = await getPiPayment(key, paymentId);
+      if (!current.status.developer_completed) throw new ApiError("Payment is awaiting verification. Check payment again; do not pay twice.", 502);
+    }
+  }
+  const verified = await getPiPayment(key, paymentId);
+  if (!verified.status.developer_completed || !verified.status.transaction_verified ||
+      !verified.transaction?.verified || verified.transaction.txid !== txid ||
+      verified.user_uid !== user.uid || verified.amount !== payment.amount || verified.memo !== payment.memo ||
+      verified.status.cancelled || verified.status.user_cancelled) throw new ApiError("Pi has not confirmed this transaction yet", 409);
+  if (service.kind === "school-fee") await recordSchoolFeePayment(verified, service.invoiceNumber);
+  else {
+    await markCompleted(paymentId);
+    await unlockCourse({ paymentId, userUid: user.uid, courseId: service.course.id });
+  }
+  return { success: true, status: "completed" };
+}
+export async function cancelPayment(paymentId: string, user: PiUser) {
+  const { key, payment } = await ownedPayment(paymentId, user);
+  if (payment.transaction || payment.status.developer_completed) throw new ApiError("This payment may have moved funds. Check payment instead of cancelling.", 409);
+  if (!payment.status.cancelled && !payment.status.user_cancelled) {
+    const response = await piAction(key, paymentId, "cancel");
+    if (!response.ok) throw new ApiError("Pi has not confirmed cancellation", 502);
+  }
+  await releaseSchoolFee(await getPiPayment(key, paymentId));
+  return { success: true, status: "cancelled" };
+}
+export function paymentIdFrom(body: { paymentId?: unknown }) {
+  if (typeof body.paymentId !== "string" || !body.paymentId.trim() || body.paymentId.length > 200) throw new ApiError("A payment ID is required");
+  return body.paymentId.trim();
+}

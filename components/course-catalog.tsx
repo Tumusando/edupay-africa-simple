@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { connectPi as authenticatePi, initializePi, rememberPayment, forgetPayment } from "@/lib/pi-client";
 import { useEffect, useRef, useState } from "react";
 
 declare global {
@@ -17,16 +18,6 @@ type Course = {
   duration: string;
   piAmount: number;
 };
-
-async function initializePi() {
-  const deadline = Date.now() + 10_000;
-  while (!window.Pi && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 100));
-  if (!window.Pi) throw new Error("Open EduPay Africa in Pi Browser to purchase a course.");
-
-  // Pi.init configures the browser SDK synchronously. Awaiting its internal
-  // bridge promise can leave a Sandbox page permanently at "Preparing Pi…".
-  window.Pi.init({ version: "2.0", sandbox: true });
-}
 
 async function paymentRequest(path: string, body: Record<string, string>, token: string) {
   // Pi Sandbox can load a Vercel Preview through its query-string bypass without
@@ -46,6 +37,7 @@ export function CourseCatalog({ courses }: { courses: Course[] }) {
   const [message, setMessage] = useState<string | null>(null);
   const [paying, setPaying] = useState<string | null>(null);
   const [sdkReady, setSdkReady] = useState(false);
+  const [payerUid, setPayerUid] = useState<string | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [connecting, setConnecting] = useState<string | null>(null);
   const paymentInitiationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -82,14 +74,11 @@ export function CourseCatalog({ courses }: { courses: Course[] }) {
     try {
       setMessage(null);
       setConnecting(courseId);
-      const auth = await window.Pi.authenticate(
-        ["username", "payments"],
-        // Pi specifies a synchronous callback here. The SDK calls it only for
-        // an already-submitted payment that still needs server completion.
-        () => undefined
-      );
+      const auth = await authenticatePi();
+      if (auth.recoveryErrors.length) throw new Error(auth.recoveryErrors.join(" "));
       if (!auth?.accessToken) throw new Error("Pi authentication did not return an access token.");
       setAccessToken(auth.accessToken);
+      setPayerUid(auth.user.uid);
       setMessage("Pi connected. Tap Pay with Pi & unlock to open the payment sheet.");
     } catch (error) {
       setMessage(error instanceof Error ? `Pi authentication error: ${error.message}` : "Pi authentication failed.");
@@ -122,6 +111,7 @@ export function CourseCatalog({ courses }: { courses: Course[] }) {
       // action that follows the user's Pay tap.
       void Promise.resolve(window.Pi.createPayment({ amount: course.piAmount, memo: `EduPay course:${course.id}`, metadata: { service: "course", courseId: course.id } }, {
         onReadyForServerApproval: async (paymentId: string) => {
+          if (payerUid) rememberPayment(payerUid, paymentId);
           clearPaymentInitiationTimer();
           try {
             await paymentRequest("/api/payments/approve", { paymentId }, token);
@@ -132,9 +122,11 @@ export function CourseCatalog({ courses }: { courses: Course[] }) {
           }
         },
         onReadyForServerCompletion: async (paymentId: string, txid: string) => {
+          if (payerUid) rememberPayment(payerUid, paymentId);
           clearPaymentInitiationTimer();
           try {
             await paymentRequest("/api/payments/complete", { paymentId, txid }, token);
+            if (payerUid) forgetPayment(payerUid, paymentId);
             window.location.assign(`/learning/${encodeURIComponent(course.id)}`);
           } catch (error) {
             setPaying(null);
@@ -163,7 +155,7 @@ export function CourseCatalog({ courses }: { courses: Course[] }) {
   return <main className="container mx-auto max-w-5xl px-4 py-10 pb-24">
     <Link href="/" className="text-sm text-primary">← Back to EduPay Africa</Link>
     <h1 className="mt-5 text-3xl font-bold">Online courses</h1>
-    <p className="mt-2 text-muted-foreground">Choose a course and complete the verified Pi Sandbox payment. Course access is unlocked only after Pi confirms the payment.</p>
+    <p className="mt-2 text-muted-foreground">Test the course checkout with test Pi. These prototype courses contain lesson outlines only; full teaching content is not available yet.</p>
     {message && <p role="alert" className="mt-4 rounded-md bg-muted p-3">{message}</p>}
     <div className="mt-8 grid gap-4 md:grid-cols-3">{courses.map((course) => <article key={course.id} className="rounded-lg border bg-card p-5">
       <p className="text-sm text-muted-foreground">{course.level} · {course.duration}</p><h2 className="mt-2 text-xl font-semibold">{course.title}</h2><p className="mt-1 text-sm">Instructor: {course.instructor}</p>

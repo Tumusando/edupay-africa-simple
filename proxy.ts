@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-const unavailable = new Set(["fees", "banking", "food-supplies", "accommodation", "health", "insurance", "flights", "cross-border", "coding", "jobs", "school-discovery", "transport", "marketplace", "chat", "partnerships", "payroll", "scholarships", "records"]);
+const unavailable = new Set(["banking", "food-supplies", "accommodation", "health", "insurance", "flights", "cross-border", "coding", "jobs", "school-discovery", "transport", "marketplace", "chat", "partnerships", "payroll", "scholarships", "records"]);
 
 export function proxy(request: NextRequest) {
   const service = request.nextUrl.pathname.slice(1);
@@ -14,4 +14,4 @@ export function proxy(request: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/fees", "/banking", "/food-supplies", "/accommodation", "/health", "/insurance", "/flights", "/cross-border", "/coding", "/jobs", "/school-discovery", "/transport", "/marketplace", "/chat", "/partnerships", "/payroll", "/scholarships", "/records"] };
+export const config = { matcher: ["/banking", "/food-supplies", "/accommodation", "/health", "/insurance", "/flights", "/cross-border", "/coding", "/jobs", "/school-discovery", "/transport", "/marketplace", "/chat", "/partnerships", "/payroll", "/scholarships", "/records"] };

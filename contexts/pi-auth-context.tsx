@@ -9,6 +9,7 @@ import React, {
 } from "react";
 import { PI_NETWORK_CONFIG, BACKEND_URLS } from "@/lib/system-config";
 import { api, setApiAuthToken } from "@/lib/api";
+import { PI_PAYMENT_CONFIG } from "@/lib/pi-platform";
 
 export type LoginDTO = {
   id: string;
@@ -105,7 +106,7 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
       setAuthMessage("Initializing Pi Network...");
       await window.Pi.init({
         version: "2.0",
-        sandbox: PI_NETWORK_CONFIG.SANDBOX,
+        sandbox: PI_PAYMENT_CONFIG.sandbox,
       });
 
       await authenticateAndLogin();

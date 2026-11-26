@@ -1,0 +1,14 @@
+{
+  "invoiceNumber": "EDU-TEST-0001",
+  "schoolId": "TEST-SCHOOL",
+  "schoolName": "Example school (test only)",
+  "studentId": "TEST-STUDENT",
+  "studentName": "Test student",
+  "className": "Test class",
+  "feeTitle": "Test term tuition",
+  "payerUid": "replace-with-test-pi-account-id",
+  "dueDate": "2026-12-01",
+  "referenceUsdAmount": "100.00",
+  "schoolAgreementReference": "SANDBOX-TEST-ONLY",
+  "schoolAcceptsCommunityReference": true
+}

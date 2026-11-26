@@ -1,0 +1,14 @@
+{
+  "schoolId": "FICTIONAL-TEST",
+  "schoolName": "Fictional Test School",
+  "country": "Rwanda",
+  "registrationReference": "TEST-ONLY",
+  "agreementReference": "TEST-ONLY-NOT-A-PARTNERSHIP",
+  "schoolAcceptsCommunityReference": true,
+  "staff": [
+    {
+      "uid": "REPLACE-WITH-VERIFIED-TEST-PI-UID",
+      "role": "bursar"
+    }
+  ]
+}
