@@ -383,7 +383,7 @@ export function ServicesManager() {
                         )}
                       </CardTitle>
                       <p className="text-sm text-muted-foreground leading-relaxed">{service.shortDesc}</p>
-                      <p className="text-xs text-primary font-medium mt-1">{service.id === "learning" ? "Verified Pi course checkout available" : "Open for product testing"}</p>
+                      <p className="text-xs text-primary font-medium mt-1">{service.id === "learning" ? "Verified Pi course checkout available" : service.id === "transport" ? "Routes, passes & Pi test checkout available" : "Open for product testing"}</p>
                     </div>
                   </div>
                   <Button variant="ghost" size="sm" className="shrink-0 ml-2">
@@ -403,7 +403,7 @@ export function ServicesManager() {
                     ))}
                   </div>
                   <Button className="w-full mt-4" size="sm" onClick={() => handleServiceAccess(service.id)}>
-                    {service.id === "learning" ? "Browse verified courses" : "Open service for testing"}
+                    {service.id === "learning" ? "Browse verified courses" : service.id === "transport" ? "Open transport tools" : "Open service for testing"}
                   </Button>
                 </CardContent>
               )}
