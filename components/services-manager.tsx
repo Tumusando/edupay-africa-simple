@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
 import { SERVICE_ROUTES } from "@/lib/service-routes"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -292,7 +291,6 @@ const services = [
 
 export function ServicesManager() {
   const [openServices, setOpenServices] = useState<string[]>(services.map((s) => s.id))
-  const router = useRouter()
 
   const toggleService = (id: string) => {
     setOpenServices((prev) => (prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]))
@@ -308,9 +306,7 @@ export function ServicesManager() {
 
   const handleServiceAccess = (serviceId: string) => {
     const route = SERVICE_ROUTES[serviceId]
-    if (route) {
-      router.push(route)
-    }
+    if (route && typeof window !== "undefined") window.location.assign(route)
   }
 
   return (
