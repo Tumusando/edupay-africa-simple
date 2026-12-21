@@ -61,7 +61,7 @@ export function FeeManagement() {
       const session = await connectPi();
       setAuth(session); await refresh(session.accessToken);
       setMessage(session.recoveryErrors.join(" "));
-    } catch (e) { setMessage(e instanceof Error ? e.message : "Unable to connect"); }
+    } catch (e) { setMessage(e instanceof Error && e.message.trim() ? e.message : "Pi sign-in could not finish. Reopen EduPay from its registered app in Pi Browser and try again. No payment was started."); }
     finally { lock.current = false; setBusy(false); }
   };
   const check = async (id: string, cancel = false) => {
@@ -159,6 +159,7 @@ export function FeeManagement() {
     {!online && <div role="status" className="mt-5 rounded-lg border border-amber-500 p-4">
       <strong>You are offline.</strong><p>Pi payments need an internet connection. Any invoice details still on screen may be out of date. If a payment was interrupted, reconnect and check it before paying again. No automatic payment will be sent when you reconnect.</p>
     </div>}
+    {message && <p role="alert" className="mt-5 rounded-lg border bg-muted p-4">{message}</p>}
     {!auth ? <Card className="mt-6"><CardHeader><CardTitle>Connect your Pi account</CardTitle></CardHeader><CardContent>
       <p className="mb-4 text-muted-foreground">Only invoices assigned to your Pi account are visible. You will never be asked for your wallet passphrase.</p>
       <Button onClick={connect} disabled={busy || !online || !payerFlow}>{busy ? "Connecting…" : "Connect with Pi"}</Button>
@@ -230,7 +231,7 @@ export function FeeManagement() {
         <span>I have checked the student, school and invoice amount. I understand the community pricing reference below and the <Link className="underline" href="/terms">payment terms</Link>.</span>
       </label>
     </>}
-    {message && <p role="status" className="mt-5 rounded-lg bg-muted p-4">{message}</p>}
+
     {lastReceipt && <Link className="mt-4 inline-block font-medium text-primary underline" href={"/receipts/" + encodeURIComponent(lastReceipt)}>View confirmed receipt</Link>}
     <p className="mt-6 text-xs leading-relaxed text-muted-foreground">{PRICING_NOTICE}</p><p className="mt-2 text-xs text-muted-foreground">Review any network fee shown by Pi Browser before confirming. Network fees are separate from the school invoice.</p>
     <div className="mt-8 flex flex-wrap gap-5 text-sm"><Link href="/history" className="inline-flex items-center gap-2 text-primary"><FileText size={16} />Payment history</Link><Link href="/support">Payment support</Link><Link href="/privacy">Privacy</Link></div>

@@ -2,16 +2,22 @@
 import { PI_PAYMENT_CONFIG } from "@/lib/pi-platform";
 declare global { interface Window { Pi: any; } }
 let initialized = false;
+let initialization: Promise<void> | null = null;
 export async function initializePi() {
-  const deadline = Date.now() + 10000;
-  while (!window.Pi && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 100));
-  if (!window.Pi) throw new Error("Pi did not load. Open EduPay in Pi Browser and retry.");
-  if (!initialized) {
-    // Configure synchronously: the Sandbox bridge promise can stay unresolved.
+  if (initialized) return;
+  if (initialization) return initialization;
+  initialization = (async () => {
+    const deadline = Date.now() + 15000;
+    while (!window.Pi && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 100));
+    if (!window.Pi) throw new Error("Pi SDK did not load. Open the registered EduPay app in Pi Browser and retry.");
+    // Pi.init must run once before authenticate/createPayment. Do not await it:
+    // the Sandbox bridge can intentionally leave this promise unresolved.
     const result = window.Pi.init({ version: PI_PAYMENT_CONFIG.sdkVersion, sandbox: PI_PAYMENT_CONFIG.sandbox });
     initialized = true;
-    void Promise.resolve(result).catch(() => { initialized = false; });
-  }
+    void Promise.resolve(result).catch(() => { initialized = false; initialization = null; });
+  })();
+  try { await initialization; }
+  catch (error) { initialized = false; initialization = null; throw error; }
 }
 export async function piRequest(path: string, token: string, body?: object) {
   const url = new URL(path, window.location.origin);
