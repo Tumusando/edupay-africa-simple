@@ -40,7 +40,7 @@ export async function completePayment(paymentId: string, user: PiUser, expectedT
   if (expectedTxid && txid !== expectedTxid) throw new ApiError("Transaction does not match Pi's record", 409);
   const service = await getPaidService(payment);
   await markCompletionPending({ paymentId, txid, user, piAmount: payment.amount,
-    serviceReference: service.kind === "course" ? service.course.title : service.serviceReference });
+    serviceReference: service.kind === "course" ? service.course.title : service.kind === "school-fee" ? service.serviceReference : service.service.title });
   if (!payment.status.developer_completed) {
     const response = await piAction(key, paymentId, "complete", { txid });
     if (!response.ok) {
@@ -57,7 +57,7 @@ export async function completePayment(paymentId: string, user: PiUser, expectedT
   if (service.kind === "school-fee") await recordSchoolFeePayment(verified, service.invoiceNumber);
   else {
     await markCompleted(paymentId);
-    await unlockCourse({ paymentId, userUid: user.uid, courseId: service.course.id });
+    if (service.kind === "course") await unlockCourse({ paymentId, userUid: user.uid, courseId: service.course.id });
   }
   return { success: true, status: "completed" };
 }

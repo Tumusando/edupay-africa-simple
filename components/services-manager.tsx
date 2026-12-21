@@ -306,10 +306,6 @@ export function ServicesManager() {
   }
 
   const handleServiceAccess = (serviceId: string) => {
-    if (serviceId !== "learning") {
-      router.push(`/unavailable?service=${encodeURIComponent(serviceId)}`)
-      return
-    }
     const routeMap: { [key: string]: string } = {
       fees: "/fees",
       banking: "/banking",
@@ -346,7 +342,7 @@ export function ServicesManager() {
           Everything schools, students, and educators need in one platform
         </p>
         <Badge variant="secondary" className="mb-6">
-          Online courses are available in Pi Sandbox; other services are being prepared
+          Services are open for Sandbox/Testnet review; payment settlement is currently limited to verified flows
         </Badge>
 
         <div className="flex gap-3 justify-center flex-wrap">
@@ -408,7 +404,7 @@ export function ServicesManager() {
                         )}
                       </CardTitle>
                       <p className="text-sm text-muted-foreground leading-relaxed">{service.shortDesc}</p>
-                      <p className="text-xs text-primary font-medium mt-1">{service.id === "learning" ? "Verified Pi course checkout available" : "Coming soon — not available for payment"}</p>
+                      <p className="text-xs text-primary font-medium mt-1">{service.id === "learning" ? "Verified Pi course checkout available" : "Open for product testing"}</p>
                     </div>
                   </div>
                   <Button variant="ghost" size="sm" className="shrink-0 ml-2">
@@ -428,7 +424,7 @@ export function ServicesManager() {
                     ))}
                   </div>
                   <Button className="w-full mt-4" size="sm" onClick={() => handleServiceAccess(service.id)}>
-                    {service.id === "learning" ? "Browse verified courses" : "View availability"}
+                    {service.id === "learning" ? "Browse verified courses" : "Open service for testing"}
                   </Button>
                 </CardContent>
               )}

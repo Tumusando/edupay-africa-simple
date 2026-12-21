@@ -1,6 +1,7 @@
 import { getDatabase } from "@/lib/db";
 import { PI_PLATFORM_API_BASE_URL, PI_PAYMENT_CONFIG } from "@/lib/pi-platform";
 import { courseMemo, getCourse } from "@/lib/courses";
+import { getPaidServiceById, serviceMemo } from "@/lib/services";
 import { getPaidSchoolFee } from "@/lib/school-fees";
 import { ApiError } from "@/lib/api-errors";
 import { piUnits } from "@/lib/pricing";
@@ -62,6 +63,14 @@ export async function getPaidService(payment: PiPayment) {
     return { kind: "course" as const, course };
   }
   if (payment.memo.startsWith("EduPay school-fee:")) return { kind: "school-fee" as const, ...await getPaidSchoolFee(payment) };
+  if (payment.memo.startsWith("EduPay service:")) {
+    const service = getPaidServiceById(payment.memo.slice("EduPay service:".length));
+    if (!service || payment.memo !== serviceMemo(service) || piUnits(payment.amount) !== piUnits(service.piAmount)) {
+      throw new ApiError("Payment does not match a service test price", 409);
+    }
+    if (PI_PAYMENT_CONFIG.network === "mainnet") throw new ApiError("Generic service checkout is not available on mainnet", 409);
+    return { kind: "service" as const, service };
+  }
   throw new ApiError("Payment is not for an EduPay service", 409);
 }
 export async function markCompletionPending(input: { paymentId: string; txid: string; user: PiUser; piAmount: number; serviceReference: string }) {

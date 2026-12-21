@@ -1,5 +1,6 @@
 import { Scholarships } from "@/components/scholarships"
+import { ServiceTestCheckout } from "@/components/service-test-checkout"
 
 export default function ScholarshipsPage() {
-  return <Scholarships />
+  return <><Scholarships /><ServiceTestCheckout serviceId="scholarships" /></>
 }

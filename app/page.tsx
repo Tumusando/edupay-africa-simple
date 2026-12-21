@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Wallet, FileCheck2, GraduationCap, ArrowRight } from "lucide-react";
 import { PI_PAYMENT_CONFIG } from "@/lib/pi-platform";
 import { PRICING_NOTICE } from "@/lib/pricing";
+import { ServicesManager } from "@/components/services-manager";
 
 export default function HomePage() {
   return <div className="min-h-screen bg-background text-foreground">
@@ -32,6 +33,7 @@ export default function HomePage() {
           {Icon: GraduationCap, title: "Education first", text: "School fees are our focus. More education services will be added as they become ready."}].map(item =>
           <article key={item.title} className="rounded-xl border p-6"><item.Icon className="mb-4 text-primary" size={25} /><h2 className="font-semibold">{item.title}</h2><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.text}</p></article>)}
       </section>
+      <ServicesManager />
       <section className="mb-12 rounded-xl bg-muted p-6"><h2 className="font-semibold">An agreed community reference</h2><p className="mt-2 max-w-4xl text-sm leading-relaxed text-muted-foreground">{PRICING_NOTICE}</p></section>
       {PI_PAYMENT_CONFIG.network !== "mainnet" && <p className="mb-10 text-sm">Other education services: <Link className="text-primary underline" href="/learning">explore the course checkout prototype</Link>. Full learning content is still in preparation.</p>}
     </main>
