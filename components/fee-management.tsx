@@ -118,7 +118,7 @@ export function FeeManagement() {
         onReadyForServerApproval: async (paymentId: string) => {
           track(paymentId);
           try { await piRequest("/api/payments/approve", token, { paymentId }); }
-          catch (e) { finish(); setMessage(e instanceof Error ? e.message : "Approval needs another check"); }
+          catch (e) { setMessage(e instanceof Error ? e.message : "Approval needs another check"); throw e; }
         },
         onReadyForServerCompletion: async (paymentId: string, txid: string) => {
           track(paymentId);
@@ -129,7 +129,7 @@ export function FeeManagement() {
             setPending(current => { const next = { ...current }; delete next[invoice.invoiceNumber]; return next; });
             setLastReceipt(paymentId); setMessage("Pi payment confirmed. School acknowledgement is shown separately below.");
             await refresh(token);
-          } catch (e) { setMessage(e instanceof Error ? e.message : "Check payment to finish verification"); }
+          } catch (e) { setMessage(e instanceof Error ? e.message : "Check payment to finish verification"); throw e; }
           finally { finish(); }
         },
         onCancel: (paymentId: string) => { if (paymentId) track(paymentId); finish(); setMessage("Checkout closed. Use Check payment to confirm its status with Pi."); },

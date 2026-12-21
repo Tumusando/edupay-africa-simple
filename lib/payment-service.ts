@@ -16,6 +16,15 @@ async function piAction(key: string, id: string, action: string, body: object = 
     body: JSON.stringify(body), signal: AbortSignal.timeout(15000),
   });
 }
+async function waitForPiCompletion(key: string, paymentId: string, txid: string) {
+  let current = await getPiPayment(key, paymentId);
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    if (current.status.developer_completed && current.status.transaction_verified && current.transaction?.verified && current.transaction.txid === txid) return current;
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    current = await getPiPayment(key, paymentId);
+  }
+  return current;
+}
 export async function approvePayment(paymentId: string, user: PiUser) {
   assertPaymentsEnabled();
   const { key, payment } = await ownedPayment(paymentId, user);
@@ -42,14 +51,12 @@ export async function completePayment(paymentId: string, user: PiUser, expectedT
   await markCompletionPending({ paymentId, txid, user, piAmount: payment.amount,
     serviceReference: service.kind === "course" ? service.course.title : service.kind === "school-fee" ? service.serviceReference : service.service.title });
   if (!payment.status.developer_completed) {
-    const response = await piAction(key, paymentId, "complete", { txid });
-    if (!response.ok) {
-      // Pi may have completed an earlier request before the connection failed.
-      const current = await getPiPayment(key, paymentId);
-      if (!current.status.developer_completed) throw new ApiError("Payment is awaiting verification. Check payment again; do not pay twice.", 502);
-    }
+    // Pi can accept completion before transaction_verified becomes visible.
+    // Poll briefly so the SDK callback receives a confirmed result instead of
+    // timing out while the blockchain/Pi servers catch up.
+    await piAction(key, paymentId, "complete", { txid });
   }
-  const verified = await getPiPayment(key, paymentId);
+  const verified = await waitForPiCompletion(key, paymentId, txid);
   if (!verified.status.developer_completed || !verified.status.transaction_verified ||
       !verified.transaction?.verified || verified.transaction.txid !== txid ||
       verified.user_uid !== user.uid || verified.amount !== payment.amount || verified.memo !== payment.memo ||

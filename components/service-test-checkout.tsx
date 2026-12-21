@@ -38,7 +38,7 @@ export function ServiceTestCheckout({ serviceId }: { serviceId: string }) {
           try {
             await piRequest("/api/payments/complete", auth.accessToken, { paymentId: id, txid });
             forgetPayment(auth.user.uid, id); setMessage("Payment confirmed. Your service test request was recorded.");
-          } catch (error) { setMessage(error instanceof Error ? error.message : "Payment completion failed"); }
+          } catch (error) { setMessage(error instanceof Error ? error.message : "Payment completion failed"); throw error; }
           finally { setBusy(false); }
         },
         onCancel: () => { setBusy(false); setMessage("Payment cancelled. No service request was recorded."); },

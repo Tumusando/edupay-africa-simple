@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { SERVICE_ROUTES } from "@/lib/service-routes"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -306,29 +307,7 @@ export function ServicesManager() {
   }
 
   const handleServiceAccess = (serviceId: string) => {
-    const routeMap: { [key: string]: string } = {
-      fees: "/fees",
-      banking: "/banking",
-      suppliers: "/food-supplies",
-      accommodation: "/accommodation",
-      health: "/health",
-      insurance: "/insurance",
-      flights: "/flights",
-      "cross-border": "/cross-border",
-      learning: "/learning",
-      coding: "/coding",
-      jobs: "/jobs",
-      "school-finder": "/school-discovery",
-      transport: "/transport",
-      marketplace: "/marketplace",
-      chat: "/chat",
-      partnerships: "/partnerships",
-      payroll: "/payroll",
-      scholarships: "/scholarships",
-      records: "/records",
-    }
-
-    const route = routeMap[serviceId]
+    const route = SERVICE_ROUTES[serviceId]
     if (route) {
       router.push(route)
     }

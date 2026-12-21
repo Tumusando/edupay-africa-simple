@@ -40,6 +40,7 @@ export function CourseCatalog({ courses }: { courses: Course[] }) {
   const [payerUid, setPayerUid] = useState<string | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [connecting, setConnecting] = useState<string | null>(null);
+  const [recoveryBlocked, setRecoveryBlocked] = useState(false);
   const paymentInitiationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearPaymentInitiationTimer = () => {
@@ -75,11 +76,13 @@ export function CourseCatalog({ courses }: { courses: Course[] }) {
       setMessage(null);
       setConnecting(courseId);
       const auth = await authenticatePi();
-      if (auth.recoveryErrors.length) throw new Error(auth.recoveryErrors.join(" "));
       if (!auth?.accessToken) throw new Error("Pi authentication did not return an access token.");
       setAccessToken(auth.accessToken);
       setPayerUid(auth.user.uid);
-      setMessage("Pi connected. Tap Pay with Pi & unlock to open the payment sheet.");
+      setRecoveryBlocked(auth.recoveryErrors.length > 0);
+      setMessage(auth.recoveryErrors.length
+        ? auth.recoveryErrors.join(" ") + " Reconnect or use Check payment before starting a new payment."
+        : "Pi connected. Tap Pay with Pi & unlock to open the payment sheet.");
     } catch (error) {
       setMessage(error instanceof Error ? `Pi authentication error: ${error.message}` : "Pi authentication failed.");
     } finally {
@@ -88,6 +91,10 @@ export function CourseCatalog({ courses }: { courses: Course[] }) {
   };
 
   const buy = (course: Course) => {
+    if (recoveryBlocked) {
+      setMessage("A previous Pi payment is still being recovered. Do not start another payment; reconnect and try again.");
+      return;
+    }
     if (!accessToken) {
       void connectPi(course.id);
       return;
@@ -127,6 +134,7 @@ export function CourseCatalog({ courses }: { courses: Course[] }) {
           try {
             await paymentRequest("/api/payments/complete", { paymentId, txid }, token);
             if (payerUid) forgetPayment(payerUid, paymentId);
+            setRecoveryBlocked(false);
             window.location.assign(`/learning/${encodeURIComponent(course.id)}`);
           } catch (error) {
             setPaying(null);
@@ -160,7 +168,7 @@ export function CourseCatalog({ courses }: { courses: Course[] }) {
     <div className="mt-8 grid gap-4 md:grid-cols-3">{courses.map((course) => <article key={course.id} className="rounded-lg border bg-card p-5">
       <p className="text-sm text-muted-foreground">{course.level} · {course.duration}</p><h2 className="mt-2 text-xl font-semibold">{course.title}</h2><p className="mt-1 text-sm">Instructor: {course.instructor}</p>
       <p className="mt-4 text-lg font-bold">π{course.piAmount}</p><p className="mt-1 text-xs text-muted-foreground">Pi Sandbox verification enrollment</p><p className="mt-1 text-xs text-muted-foreground">GCV/community reference value: 1 Pi = USD 314,159. This is an EduPay Africa community reference, not an official Pi Network price, market price, exchange rate, or redemption guarantee.</p>
-      <button onClick={() => buy(course)} disabled={paying !== null || connecting !== null || !sdkReady} className="mt-5 w-full rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground disabled:opacity-60">{paying === course.id ? "Waiting for Pi…" : connecting === course.id ? "Connecting to Pi…" : sdkReady && !accessToken ? "Pay with Pi" : sdkReady ? "Pay with Pi & unlock" : "Preparing Pi…"}</button>
+      <button onClick={() => buy(course)} disabled={paying !== null || connecting !== null || !sdkReady || recoveryBlocked} className="mt-5 w-full rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground disabled:opacity-60">{recoveryBlocked ? "Recover pending Pi payment" : paying === course.id ? "Waiting for Pi…" : connecting === course.id ? "Connecting to Pi…" : sdkReady && !accessToken ? "Pay with Pi" : sdkReady ? "Pay with Pi & unlock" : "Preparing Pi…"}</button>
       <p className="mt-3 text-xs text-muted-foreground">Payment ID and Transaction ID (TxID) will be available in your receipt after completion.</p>
     </article>)}</div>
   </main>;
