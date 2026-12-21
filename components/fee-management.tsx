@@ -115,7 +115,7 @@ export function FeeManagement() {
     try {
       void Promise.resolve(window.Pi.createPayment({
         amount: Number(amount), memo: "EduPay school-fee:" + invoice.invoiceNumber + (invoice.allowInstallments ? ":installment" : ":full"),
-        metadata: { service: "school-fee", invoiceNumber: invoice.invoiceNumber },
+        metadata: { service: "school-fee", invoiceNumber: invoice.invoiceNumber, payerRole: payerFlow, payerRoleTitle: payerFlows[payerFlow].title, studentNumber: invoice.studentId },
       }, {
         onReadyForServerApproval: async (paymentId: string) => {
           track(paymentId);
@@ -167,9 +167,13 @@ export function FeeManagement() {
       <Button onClick={connect} disabled={busy || !online || !payerFlow}>{busy ? "Connecting…" : "Connect with Pi"}</Button>
     </CardContent></Card> : <>
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <div><p>Connected as <strong>{auth.user.username}</strong></p><p className="mt-1 break-all text-xs text-muted-foreground">Pi account reference for your school: {auth.user.uid}</p></div>
+        <div><p>Connected as <strong>{auth.user.username}</strong></p><p className="mt-1 font-medium text-primary">Current payer role: {payerFlow ? payerFlows[payerFlow].title : "Not selected"}</p><p className="mt-1 break-all text-xs text-muted-foreground">Pi account reference for your school: {auth.user.uid}</p></div>
         <Button variant="outline" onClick={connect} disabled={busy || !online}><RefreshCw size={16} className="mr-2" />Refresh & recover payments</Button>
       </div>
+      {payerFlow && <div className="mt-4 rounded-lg border border-primary/40 bg-primary/5 p-4 text-sm">
+        <strong>{payerFlows[payerFlow].title} payment</strong>
+        <p className="mt-1">Pi account <strong>{auth.user.username}</strong> is paying for the selected learner. The student name and student number below identify the learner; the payer remains the connected Pi account.</p>
+      </div>}
       <section className="mt-6 rounded-lg border p-4">
         <label htmlFor="edupay-code" className="font-semibold">Find a learner by EduPay student code</label>
         <input id="edupay-code" className="mt-2 w-full rounded border bg-background p-3" value={studentCode} maxLength={36} placeholder="EDU-..."
@@ -198,6 +202,7 @@ export function FeeManagement() {
           <CardTitle>{invoice.feeTitle}</CardTitle>
           {invoice.studentCode && <p className="break-all text-xs">EduPay code: {invoice.studentCode}</p>}
           <p className="text-sm">{invoice.studentName} · {invoice.studentId} · {invoice.className}</p>
+          {payerFlow && <p className="mt-2 text-sm font-medium">Paying as {payerFlows[payerFlow].title} · Pi payer: {auth.user.username}</p>}
         </CardHeader><CardContent>
           <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <div><dt className="text-sm text-muted-foreground">Invoice total</dt><dd className="font-semibold">{invoice.totalPiAmount} Pi</dd></div>
