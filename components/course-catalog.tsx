@@ -41,6 +41,8 @@ export function CourseCatalog({ courses }: { courses: Course[] }) {
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [connecting, setConnecting] = useState<string | null>(null);
   const [recoveryBlocked, setRecoveryBlocked] = useState(false);
+  const [pendingPaymentIds, setPendingPaymentIds] = useState<string[]>([]);
+  const [recoveryCourseId, setRecoveryCourseId] = useState<string | null>(null);
   const paymentInitiationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearPaymentInitiationTimer = () => {
@@ -79,6 +81,8 @@ export function CourseCatalog({ courses }: { courses: Course[] }) {
       if (!auth?.accessToken) throw new Error("Pi authentication did not return an access token.");
       setAccessToken(auth.accessToken);
       setPayerUid(auth.user.uid);
+      setRecoveryCourseId(courseId);
+      setPendingPaymentIds(auth.pendingPaymentIds);
       const recoveredCourse = auth.recoveredPaymentMemos.find(memo => memo === `EduPay course:${courseId}`);
       if (recoveredCourse) {
         setRecoveryBlocked(true);
@@ -88,7 +92,7 @@ export function CourseCatalog({ courses }: { courses: Course[] }) {
       }
       setRecoveryBlocked(auth.recoveryErrors.length > 0);
       setMessage(auth.recoveryErrors.length
-        ? auth.recoveryErrors.join(" ") + " Reconnect or use Check payment before starting a new payment."
+        ? auth.recoveryErrors.join(" ") + " Reconnect to retry recovery before starting a new payment."
         : "Pi connected. Tap Pay with Pi & unlock to open the payment sheet.");
     } catch (error) {
       setMessage(error instanceof Error ? `Pi authentication error: ${error.message}` : "Pi authentication failed.");
@@ -172,6 +176,12 @@ export function CourseCatalog({ courses }: { courses: Course[] }) {
     <h1 className="mt-5 text-3xl font-bold">Online courses</h1>
     <p className="mt-2 text-muted-foreground">Test the course checkout with test Pi. These prototype courses contain lesson outlines only; full teaching content is not available yet.</p>
     {message && <p role="alert" className="mt-4 rounded-md bg-muted p-3">{message}</p>}
+    {pendingPaymentIds.length > 0 && <div className="mt-4 rounded-md border border-amber-500 bg-amber-50 p-3 text-sm text-amber-950">
+      <strong>Pending Pi payment detected.</strong>
+      <p className="mt-1">EduPay is checking this payment with Pi. Do not start another payment.</p>
+      <p className="mt-2 break-all font-mono text-xs">Payment ID: {pendingPaymentIds.join(", ")}</p>
+      <button onClick={() => recoveryCourseId && void connectPi(recoveryCourseId)} disabled={connecting !== null || !recoveryCourseId} className="mt-3 rounded border px-3 py-2">Reconnect & recover</button>
+    </div>}
     <div className="mt-8 grid gap-4 md:grid-cols-3">{courses.map((course) => <article key={course.id} className="rounded-lg border bg-card p-5">
       <p className="text-sm text-muted-foreground">{course.level} · {course.duration}</p><h2 className="mt-2 text-xl font-semibold">{course.title}</h2><p className="mt-1 text-sm">Instructor: {course.instructor}</p>
       <p className="mt-4 text-lg font-bold">π{course.piAmount}</p><p className="mt-1 text-xs text-muted-foreground">Pi Sandbox verification enrollment</p><p className="mt-1 text-xs text-muted-foreground">GCV/community reference value: 1 Pi = USD 314,159. This is an EduPay Africa community reference, not an official Pi Network price, market price, exchange rate, or redemption guarantee.</p>

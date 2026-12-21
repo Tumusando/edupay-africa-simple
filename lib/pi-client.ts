@@ -55,29 +55,19 @@ export async function connectPi() {
   let authTimer: ReturnType<typeof setTimeout> | undefined;
   let auth: any;
   try {
-    // Obtain a user token before requesting the payments scope. Pi can invoke
-    // onIncompletePaymentFound before the payments authenticate promise
-    // resolves, so this token lets us recover safely without a public endpoint.
     const identity = await Promise.race([
-      window.Pi.authenticate(["username"]),
+      // Keep one native authentication call. Pi Browser may invoke the
+      // incomplete-payment callback while this promise is still pending; the
+      // callback only records the ID and recovery happens after auth resolves.
+      window.Pi.authenticate(["username", "payments"], (payment: { identifier?: string; memo?: string }) => {
+        if (payment?.identifier) incomplete.set(payment.identifier, payment.memo);
+      }),
       new Promise<never>((_, reject) => {
         authTimer = setTimeout(() => reject(new Error("Pi sign-in did not respond. Open the registered EduPay Testnet app in Pi Browser and retry. No payment was started.")), 30000);
       }),
     ]);
     clearTimeout(authTimer);
-    if (!identity?.accessToken || !identity?.user?.uid) throw new Error("Pi authentication did not return a valid user");
-    auth = await Promise.race([
-      window.Pi.authenticate(["username", "payments"], async (payment: { identifier?: string }) => {
-        if (payment?.identifier) {
-          incomplete.set(payment.identifier, (payment as any).memo);
-          try { await piRequest("/api/payments/reconcile", identity.accessToken, { paymentId: payment.identifier }); }
-          catch { /* The authenticated recovery loop below retries this. */ }
-        }
-      }),
-      new Promise<never>((_, reject) => {
-        authTimer = setTimeout(() => reject(new Error("Pi sign-in did not respond. Open the registered EduPay Testnet app in Pi Browser and retry. No payment was started.")), 30000);
-      }),
-    ]);
+    auth = identity;
   } finally {
     clearTimeout(authTimer);
   }
@@ -88,6 +78,7 @@ export async function connectPi() {
   } catch { /* Optional recovery hints; server remains authoritative. */ }
   const recoveryErrors: string[] = [];
   const recoveredPaymentMemos: string[] = [];
+  const pendingPaymentIds: string[] = [];
   for (const [paymentId, memo] of incomplete) {
     rememberPayment(auth.user.uid, paymentId);
     try {
@@ -96,10 +87,20 @@ export async function connectPi() {
         forgetPayment(auth.user.uid, paymentId);
         if (result.status === "completed" && memo) recoveredPaymentMemos.push(memo);
       }
-      else recoveryErrors.push("Payment " + paymentId + " is still pending. Check its status before paying again.");
+      else {
+        pendingPaymentIds.push(paymentId);
+        recoveryErrors.push("Payment " + paymentId + " is still pending. Check its status before paying again.");
+      }
     } catch {
+      pendingPaymentIds.push(paymentId);
       recoveryErrors.push("Payment " + paymentId + " needs another status check. Do not pay twice.");
     }
   }
-  return { accessToken: auth.accessToken as string, user: auth.user as { uid: string; username: string }, recoveryErrors, recoveredPaymentMemos };
+  return {
+    accessToken: auth.accessToken as string,
+    user: auth.user as { uid: string; username: string },
+    recoveryErrors,
+    recoveredPaymentMemos,
+    pendingPaymentIds,
+  };
 }

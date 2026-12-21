@@ -60,7 +60,9 @@ export function FeeManagement() {
     try {
       const session = await connectPi();
       setAuth(session); await refresh(session.accessToken);
-      setMessage(session.recoveryErrors.join(" "));
+      setMessage(session.recoveryErrors.length
+        ? session.recoveryErrors.join(" ") + (session.pendingPaymentIds.length ? " Payment ID: " + session.pendingPaymentIds.join(", ") : "")
+        : "Pi connected. Your assigned invoices are ready.");
     } catch (e) { setMessage(e instanceof Error && e.message.trim() ? e.message : "Pi sign-in could not finish. Reopen EduPay from its registered app in Pi Browser and try again. No payment was started."); }
     finally { lock.current = false; setBusy(false); }
   };
