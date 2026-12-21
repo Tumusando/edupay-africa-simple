@@ -156,6 +156,7 @@ export function FeeManagement() {
         </label>)}
       </div>
       {payerFlow && <p className="mt-3 text-sm">{payerFlows[payerFlow].guidance}</p>}
+      {payerFlow !== "student" && <p className="mt-2 rounded-md border border-primary/30 bg-primary/5 p-3 text-sm">{payerFlow === "parent" ? "A parent/guardian may pay invoices for multiple assigned children." : "A sponsor may pay invoices for multiple assigned learners."} Each student number and fee category is a separate invoice; paying tuition does not block uniform, transport or another learner's invoice.</p>}
       <p className="mt-2 text-xs text-muted-foreground">This choice guides your visit. Only invoices authorized by the school for your Pi account are accessible; choosing a role does not grant access to another learner.</p>
     </fieldset>
     {!online && <div role="status" className="mt-5 rounded-lg border border-amber-500 p-4">
