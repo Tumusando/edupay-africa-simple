@@ -141,6 +141,7 @@ export function StudentTransport() {
     const matchesCountry = selectedCountry === "all" || bus.country === selectedCountry
     return matchesSearch && matchesCountry
   })
+  const selectedRouteDetails = routes.find((route) => route.id === selectedRoute)
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -153,6 +154,13 @@ export function StudentTransport() {
           All transport paid in Pi on GCV
         </Badge>
       </div>
+
+      {selectedRouteDetails && <Card className="mb-6 border-primary bg-primary/5 shadow-sm">
+        <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div><p className="text-xs font-semibold uppercase tracking-wide text-primary">Selected route</p><h2 className="text-xl font-bold">{selectedRouteDetails.name}</h2><p className="text-sm text-muted-foreground">{selectedRouteDetails.school} · {selectedRouteDetails.country} · {selectedRouteDetails.price}</p></div>
+          <p className="text-sm text-muted-foreground">Continue to the Pi test checkout below to test this transport service.</p>
+        </CardContent>
+      </Card>}
 
       <Tabs defaultValue="routes" className="space-y-6">
         <TabsList className="grid w-full grid-cols-4 max-w-2xl">
@@ -263,9 +271,12 @@ export function StudentTransport() {
                       </div>
                     </div>
                   </div>
-                  <Button className="w-full">
+                  <Button className="w-full" variant={selectedRoute === route.id ? "secondary" : "default"} onClick={() => {
+                    setSelectedRoute(route.id)
+                    try { sessionStorage.setItem("edupay-transport-context", JSON.stringify({ routeId: route.id, routeName: route.name, school: route.school, country: route.country, price: route.price })) } catch { /* Optional UI context only. */ }
+                  }}>
                     <DollarSign className="w-4 h-4 mr-2" />
-                    Book Monthly Pass with Pi
+                    {selectedRoute === route.id ? "Route selected" : "Select route"}
                   </Button>
                 </CardContent>
               </Card>
