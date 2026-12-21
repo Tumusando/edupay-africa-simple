@@ -51,13 +51,13 @@ export function forgetPayment(uid: string, id: string) {
 }
 export async function connectPi() {
   await initializePi();
-  const incomplete = new Set<string>();
+  const incomplete = new Map<string, string | undefined>();
   let authTimer: ReturnType<typeof setTimeout> | undefined;
   let auth: any;
   try {
     auth = await Promise.race([
       window.Pi.authenticate(["username", "payments"], (payment: { identifier?: string }) => {
-        if (payment?.identifier) incomplete.add(payment.identifier);
+        if (payment?.identifier) incomplete.set(payment.identifier, (payment as any).memo);
       }),
       new Promise<never>((_, reject) => {
         authTimer = setTimeout(() => reject(new Error("Pi sign-in did not respond. Open the registered EduPay Testnet app in Pi Browser and retry. No payment was started.")), 30000);
@@ -69,18 +69,22 @@ export async function connectPi() {
   if (!auth?.accessToken || !auth?.user?.uid) throw new Error("Pi authentication did not finish");
   try {
     const stored = JSON.parse(sessionStorage.getItem(storageKey(auth.user.uid)) || "[]");
-    if (Array.isArray(stored)) stored.filter(id => typeof id === "string").forEach(id => incomplete.add(id));
+    if (Array.isArray(stored)) stored.filter(id => typeof id === "string").forEach(id => incomplete.set(id, undefined));
   } catch { /* Optional recovery hints; server remains authoritative. */ }
   const recoveryErrors: string[] = [];
-  for (const paymentId of incomplete) {
+  const recoveredPaymentMemos: string[] = [];
+  for (const [paymentId, memo] of incomplete) {
     rememberPayment(auth.user.uid, paymentId);
     try {
       const result = await piRequest("/api/payments/reconcile", auth.accessToken, { paymentId });
-      if (result.status === "completed" || result.status === "cancelled") forgetPayment(auth.user.uid, paymentId);
+      if (result.status === "completed" || result.status === "cancelled") {
+        forgetPayment(auth.user.uid, paymentId);
+        if (result.status === "completed" && memo) recoveredPaymentMemos.push(memo);
+      }
       else recoveryErrors.push("Payment " + paymentId + " is still pending. Check its status before paying again.");
     } catch {
       recoveryErrors.push("Payment " + paymentId + " needs another status check. Do not pay twice.");
     }
   }
-  return { accessToken: auth.accessToken as string, user: auth.user as { uid: string; username: string }, recoveryErrors };
+  return { accessToken: auth.accessToken as string, user: auth.user as { uid: string; username: string }, recoveryErrors, recoveredPaymentMemos };
 }

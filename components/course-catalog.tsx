@@ -79,6 +79,13 @@ export function CourseCatalog({ courses }: { courses: Course[] }) {
       if (!auth?.accessToken) throw new Error("Pi authentication did not return an access token.");
       setAccessToken(auth.accessToken);
       setPayerUid(auth.user.uid);
+      const recoveredCourse = auth.recoveredPaymentMemos.find(memo => memo === `EduPay course:${courseId}`);
+      if (recoveredCourse) {
+        setRecoveryBlocked(true);
+        setMessage("Your previous Pi payment was recovered and the course is unlocked. Opening it now…");
+        window.location.assign(`/learning/${encodeURIComponent(courseId)}`);
+        return;
+      }
       setRecoveryBlocked(auth.recoveryErrors.length > 0);
       setMessage(auth.recoveryErrors.length
         ? auth.recoveryErrors.join(" ") + " Reconnect or use Check payment before starting a new payment."
