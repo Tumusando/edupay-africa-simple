@@ -211,7 +211,12 @@ export function FeeManagement() {
             <div><dt className="text-sm text-muted-foreground">Due date</dt><dd>{invoice.dueDate}</dd></div>
           </dl>
           {invoice.referenceUsdAmount && <p className="mt-4 text-xs text-muted-foreground">Agreed reference amount: USD {invoice.referenceUsdAmount} at USD {invoice.referenceUsdPerPi} per Pi. Rounded upward to 7 Pi decimal places.</p>}
-          {invoice.status === "paid" ? <p className="mt-4 rounded-md bg-muted p-3">Pi payment completed. {invoice.schoolAcknowledgedAt ? "Acknowledged by the school." : "Awaiting school acknowledgement."}</p> :
+          {invoice.status === "paid" ? <div className="mt-4 rounded-md border border-green-600/40 bg-green-50 p-3 text-green-950">
+            <strong>Invoice already paid — no second payment is allowed.</strong>
+            <p className="mt-1">This school charge was completed in Pi for {invoice.studentName} ({invoice.studentId}). Changing Student, Parent/guardian or Sponsor does not create another charge.</p>
+            <p className="mt-1">For a different charge, ask the school to issue a separate invoice with its own student number and fee category.</p>
+            <p className="mt-1">{invoice.schoolAcknowledgedAt ? "Acknowledged by the school." : "Awaiting school acknowledgement."}</p>
+          </div> :
             id ? <div className="mt-4 space-y-3"><p className="break-all text-sm">Pending payment: {id}</p><div className="flex flex-wrap gap-3">
               <Button disabled={busy || !online} onClick={() => check(id)}>Check payment</Button>
               <Button variant="outline" disabled={busy || !online} onClick={() => check(id, true)}>Cancel pending payment</Button>
