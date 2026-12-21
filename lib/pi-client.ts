@@ -55,9 +55,24 @@ export async function connectPi() {
   let authTimer: ReturnType<typeof setTimeout> | undefined;
   let auth: any;
   try {
+    // Obtain a user token before requesting the payments scope. Pi can invoke
+    // onIncompletePaymentFound before the payments authenticate promise
+    // resolves, so this token lets us recover safely without a public endpoint.
+    const identity = await Promise.race([
+      window.Pi.authenticate(["username"]),
+      new Promise<never>((_, reject) => {
+        authTimer = setTimeout(() => reject(new Error("Pi sign-in did not respond. Open the registered EduPay Testnet app in Pi Browser and retry. No payment was started.")), 30000);
+      }),
+    ]);
+    clearTimeout(authTimer);
+    if (!identity?.accessToken || !identity?.user?.uid) throw new Error("Pi authentication did not return a valid user");
     auth = await Promise.race([
-      window.Pi.authenticate(["username", "payments"], (payment: { identifier?: string }) => {
-        if (payment?.identifier) incomplete.set(payment.identifier, (payment as any).memo);
+      window.Pi.authenticate(["username", "payments"], async (payment: { identifier?: string }) => {
+        if (payment?.identifier) {
+          incomplete.set(payment.identifier, (payment as any).memo);
+          try { await piRequest("/api/payments/reconcile", identity.accessToken, { paymentId: payment.identifier }); }
+          catch { /* The authenticated recovery loop below retries this. */ }
+        }
       }),
       new Promise<never>((_, reject) => {
         authTimer = setTimeout(() => reject(new Error("Pi sign-in did not respond. Open the registered EduPay Testnet app in Pi Browser and retry. No payment was started.")), 30000);
