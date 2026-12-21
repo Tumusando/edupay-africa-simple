@@ -56,10 +56,10 @@ export async function connectPi() {
   let auth: any;
   try {
     const identity = await Promise.race([
-      // Authenticate the user first and capture Pi's incomplete-payment
-      // callback in the same native call. This avoids a second payments-scope
-      // prompt getting stuck behind Pi Browser's Pending Payment Found sheet.
-      window.Pi.authenticate(["username"], (payment: { identifier?: string; memo?: string }) => {
+      // Request the payments scope required by createPayment. Keep the
+      // incomplete-payment callback synchronous: Pi Browser can invoke it
+      // before authenticate resolves, and recovery runs after authentication.
+      window.Pi.authenticate(["username", "payments"], (payment: { identifier?: string; memo?: string }) => {
         if (payment?.identifier) incomplete.set(payment.identifier, payment.memo);
       }),
       new Promise<never>((_, reject) => {
