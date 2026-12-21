@@ -80,9 +80,9 @@ export async function recoverIncompletePayment(paymentId: string) {
     await releaseSchoolFee(payment);
     return { success: true, status: "cancelled" as const };
   }
-  const service = await getPaidService(payment);
   const txid = payment.transaction?.txid;
   if (!txid) return { success: true, status: "pending" as const };
+  if (!payment.memo.startsWith("EduPay ")) throw new ApiError("Payment is not an EduPay payment", 409);
   if (!payment.status.developer_completed) {
     await piAction(key, paymentId, "complete", { txid });
   }
@@ -93,13 +93,22 @@ export async function recoverIncompletePayment(paymentId: string) {
       verified.status.cancelled || verified.status.user_cancelled) {
     throw new ApiError("Pi has not confirmed this transaction yet", 409);
   }
-  const recoveryUser = { uid: verified.user_uid, username: verified.user_uid };
-  if (service.kind === "school-fee") await recordSchoolFeePayment(verified, service.invoiceNumber);
-  else {
-    await markCompletionPending({ paymentId, txid, user: recoveryUser, piAmount: payment.amount,
-      serviceReference: service.kind === "course" ? service.course.title : service.service.title });
-    await markCompleted(paymentId);
-    if (service.kind === "course") await unlockCourse({ paymentId, userUid: verified.user_uid, courseId: service.course.id });
+  try {
+    const service = await getPaidService(verified);
+    const recoveryUser = { uid: verified.user_uid, username: verified.user_uid };
+    if (service.kind === "school-fee") await recordSchoolFeePayment(verified, service.invoiceNumber);
+    else {
+      await markCompletionPending({ paymentId, txid, user: recoveryUser, piAmount: payment.amount,
+        serviceReference: service.kind === "course" ? service.course.title : service.service.title });
+      await markCompleted(paymentId);
+      if (service.kind === "course") await unlockCourse({ paymentId, userUid: verified.user_uid, courseId: service.course.id });
+    }
+  } catch (error) {
+    // Pi has already settled the blockchain payment. Keep the payment
+    // completed even if Neon is temporarily unavailable; the authenticated
+    // recovery path can finish the local receipt/unlock on the next visit.
+    console.error("[edupay] local recovery recording deferred", { type: error instanceof Error ? error.name : "Unknown" });
+    return { success: true, status: "completed" as const, localRecording: "pending" as const };
   }
   return { success: true, status: "completed" as const };
 }
