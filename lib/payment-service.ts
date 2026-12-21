@@ -68,6 +68,41 @@ export async function completePayment(paymentId: string, user: PiUser, expectedT
   }
   return { success: true, status: "completed" };
 }
+
+// Pi invokes onIncompletePaymentFound before authenticate() resolves, so no
+// user Bearer token exists yet. This recovery path is intentionally limited to
+// an existing Pi payment: the server fetches it by ID, verifies the app,
+// network, memo and amount, and only completes a transaction Pi already shows.
+export async function recoverIncompletePayment(paymentId: string) {
+  const key = piApiKey();
+  const payment = await getPiPayment(key, paymentId);
+  if (payment.status.cancelled || payment.status.user_cancelled) {
+    await releaseSchoolFee(payment);
+    return { success: true, status: "cancelled" as const };
+  }
+  const service = await getPaidService(payment);
+  const txid = payment.transaction?.txid;
+  if (!txid) return { success: true, status: "pending" as const };
+  if (!payment.status.developer_completed) {
+    await piAction(key, paymentId, "complete", { txid });
+  }
+  const verified = await waitForPiCompletion(key, paymentId, txid);
+  if (!verified.status.developer_completed || !verified.status.transaction_verified ||
+      !verified.transaction?.verified || verified.transaction.txid !== txid ||
+      verified.amount !== payment.amount || verified.memo !== payment.memo ||
+      verified.status.cancelled || verified.status.user_cancelled) {
+    throw new ApiError("Pi has not confirmed this transaction yet", 409);
+  }
+  const recoveryUser = { uid: verified.user_uid, username: verified.user_uid };
+  if (service.kind === "school-fee") await recordSchoolFeePayment(verified, service.invoiceNumber);
+  else {
+    await markCompletionPending({ paymentId, txid, user: recoveryUser, piAmount: payment.amount,
+      serviceReference: service.kind === "course" ? service.course.title : service.service.title });
+    await markCompleted(paymentId);
+    if (service.kind === "course") await unlockCourse({ paymentId, userUid: verified.user_uid, courseId: service.course.id });
+  }
+  return { success: true, status: "completed" as const };
+}
 export async function cancelPayment(paymentId: string, user: PiUser) {
   const { key, payment } = await ownedPayment(paymentId, user);
   if (payment.transaction || payment.status.developer_completed) throw new ApiError("This payment may have moved funds. Check payment instead of cancelling.", 409);

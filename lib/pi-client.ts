@@ -36,6 +36,20 @@ export async function piRequest(path: string, token: string, body?: object) {
   if (!response.ok) throw new Error(data.error || "Request failed. Check payment before trying again.");
   return data;
 }
+export async function recoverIncompletePiPayment(paymentId: string) {
+  const url = new URL("/api/payments/incomplete", window.location.origin);
+  for (const name of ["x-vercel-protection-bypass", "x-vercel-set-bypass-cookie"]) {
+    const value = new URLSearchParams(window.location.search).get(name);
+    if (value) url.searchParams.set(name, value);
+  }
+  const response = await fetch(url.pathname + url.search, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ paymentId }), cache: "no-store", signal: AbortSignal.timeout(30000),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Failed to check a pending payment.");
+  return data;
+}
 const storageKey = (uid: string) => "edupay-pending:" + PI_PAYMENT_CONFIG.network + ":" + uid;
 export function rememberPayment(uid: string, id: string) {
   try {
@@ -60,7 +74,13 @@ export async function connectPi() {
       // incomplete-payment callback synchronous: Pi Browser can invoke it
       // before authenticate resolves, and recovery runs after authentication.
       window.Pi.authenticate(["username", "payments"], (payment: { identifier?: string; memo?: string }) => {
-        if (payment?.identifier) incomplete.set(payment.identifier, payment.memo);
+        if (payment?.identifier) {
+          incomplete.set(payment.identifier, payment.memo);
+          void recoverIncompletePiPayment(payment.identifier).catch(() => {
+            // The authenticated recovery loop below retries and reports the
+            // status without allowing a duplicate payment.
+          });
+        }
       }),
       new Promise<never>((_, reject) => {
         authTimer = setTimeout(() => reject(new Error("Pi sign-in did not respond. Open the registered EduPay Testnet app in Pi Browser and retry. No payment was started.")), 30000);
