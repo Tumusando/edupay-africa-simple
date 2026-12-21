@@ -13,6 +13,9 @@ export async function initializePi() {
     // Pi.init must run once before authenticate/createPayment. Do not await it:
     // the Sandbox bridge can intentionally leave this promise unresolved.
     const result = window.Pi.init({ version: PI_PAYMENT_CONFIG.sdkVersion, sandbox: PI_PAYMENT_CONFIG.sandbox });
+    // Let the Pi Browser bridge settle, but never block the UI forever if the
+    // Sandbox implementation returns a promise that does not settle.
+    await Promise.race([Promise.resolve(result), new Promise(resolve => setTimeout(resolve, 5000))]);
     initialized = true;
     void Promise.resolve(result).catch(() => { initialized = false; initialization = null; });
   })();
@@ -57,7 +60,7 @@ export async function connectPi() {
         if (payment?.identifier) incomplete.add(payment.identifier);
       }),
       new Promise<never>((_, reject) => {
-        authTimer = setTimeout(() => reject(new Error("Pi sign-in did not respond. Close this page and reopen the app through its registered Testnet app in Pi Browser. If this continues, check the app URL in Pi Developer Portal. No payment was started.")), 30000);
+        authTimer = setTimeout(() => reject(new Error("Pi sign-in did not respond. Open the registered EduPay Testnet app in Pi Browser and retry. No payment was started.")), 30000);
       }),
     ]);
   } finally {
