@@ -21,13 +21,15 @@ import {
   Shield,
   BookOpen,
   Building,
+  ArrowLeft,
 } from "lucide-react"
+import { referenceUsdToPi } from "@/lib/pricing"
 
 const visaTypes = [
-  { id: "student", name: "Student Visa", duration: "1-4 years", price: "π15" },
-  { id: "study-permit", name: "Study Permit", duration: "6-12 months", price: "π12" },
-  { id: "tourist", name: "Tourist Visa", duration: "30-90 days", price: "π8" },
-  { id: "work-study", name: "Work-Study Visa", duration: "1-2 years", price: "π18" },
+  { id: "student", name: "Student Visa", duration: "1-4 years", priceUsd: 15 },
+  { id: "study-permit", name: "Study Permit", duration: "6-12 months", priceUsd: 12 },
+  { id: "tourist", name: "Tourist Visa", duration: "30-90 days", priceUsd: 8 },
+  { id: "work-study", name: "Work-Study Visa", duration: "1-2 years", priceUsd: 18 },
 ]
 
 const countries = [
@@ -43,10 +45,10 @@ const countries = [
 ]
 
 const passportServices = [
-  { id: "new", name: "New Passport Application", duration: "3-4 weeks", price: "π20" },
-  { id: "renewal", name: "Passport Renewal", duration: "2-3 weeks", price: "π18" },
-  { id: "urgent", name: "Urgent Processing", duration: "3-5 days", price: "π35" },
-  { id: "child", name: "Child Passport", duration: "3-4 weeks", price: "π15" },
+  { id: "new", name: "New Passport Application", duration: "3-4 weeks", priceUsd: 20 },
+  { id: "renewal", name: "Passport Renewal", duration: "2-3 weeks", priceUsd: 18 },
+  { id: "urgent", name: "Urgent Processing", duration: "3-5 days", priceUsd: 35 },
+  { id: "child", name: "Child Passport", duration: "3-4 weeks", priceUsd: 15 },
 ]
 
 const myApplications = [
@@ -70,18 +72,29 @@ const myApplications = [
 
 export function CrossBorderServices() {
   const [activeTab, setActiveTab] = useState("visa")
+  const gcv = (usd: number) => `USD ${usd.toFixed(2)} · ${referenceUsdToPi(usd.toFixed(2))} Pi GCV reference`
+
+  const selectService = (name: string, usd: number) => {
+    const context = { orderId: `cross-border-${Date.now()}`, orderName: name, supplier: "EduPay Cross-Border Services", totalUsd: usd.toFixed(2), totalPi: referenceUsdToPi(usd.toFixed(2)) }
+    try {
+      sessionStorage.setItem("edupay-cross-border-context", JSON.stringify(context))
+      window.dispatchEvent(new CustomEvent("edupay-service-context-updated", { detail: { serviceId: "cross-border", context: { ...context, routeName: name, school: "Travel documentation support", country: "Testnet request", price: gcv(usd) } } }))
+    } catch { /* Optional service context only. */ }
+    document.getElementById("pi-service-checkout")?.scrollIntoView({ behavior: "smooth", block: "center" })
+  }
 
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-8 max-w-6xl">
         {/* Header */}
-        <div className="mb-8 text-center">
+          <div className="mb-8 text-center">
+            <div className="mb-4 text-left"><a href="/" className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-muted"><ArrowLeft className="h-4 w-4" />Back to EduPay Africa</a></div>
           <h1 className="text-3xl md:text-4xl font-bold mb-3 text-balance">Cross-Border Services</h1>
           <p className="text-muted-foreground text-lg max-w-2xl mx-auto text-pretty">
             Complete travel documentation and support for international students
           </p>
           <Badge variant="secondary" className="mt-3">
-            All services paid in Pi on GCV
+            USD prices with Pi GCV reference
           </Badge>
         </div>
 
@@ -134,9 +147,9 @@ export function CrossBorderServices() {
                             <h3 className="font-semibold mb-1">{visa.name}</h3>
                             <p className="text-sm text-muted-foreground">Duration: {visa.duration}</p>
                           </div>
-                          <Badge variant="secondary">{visa.price}</Badge>
+                          <Badge variant="secondary">{gcv(visa.priceUsd)}</Badge>
                         </div>
-                        <Button size="sm" className="w-full">
+                        <Button size="sm" className="w-full" onClick={() => selectService(visa.name, visa.priceUsd)}>
                           Apply Now
                         </Button>
                       </CardContent>
@@ -278,11 +291,11 @@ export function CrossBorderServices() {
                           <div className="flex-1">
                             <h3 className="font-semibold mb-1">{service.name}</h3>
                             <p className="text-sm text-muted-foreground mb-2">Processing: {service.duration}</p>
-                            <Badge variant="secondary">{service.price}</Badge>
+                            <Badge variant="secondary">{gcv(service.priceUsd)}</Badge>
                           </div>
                           <FileText className="w-8 h-8 text-primary/30" />
                         </div>
-                        <Button size="sm" className="w-full mt-3">
+                        <Button size="sm" className="w-full mt-3" onClick={() => selectService(service.name, service.priceUsd)}>
                           Apply Now
                         </Button>
                       </CardContent>
@@ -341,7 +354,7 @@ export function CrossBorderServices() {
                         Help with clearing personal items, books, and equipment through customs
                       </p>
                       <Badge variant="secondary" className="mb-3">
-                        π8 per clearance
+                        {gcv(8)}
                       </Badge>
                       <Button size="sm" className="w-full">
                         Request Service
@@ -357,7 +370,7 @@ export function CrossBorderServices() {
                         Step-by-step guide and support for crossing East African borders
                       </p>
                       <Badge variant="secondary" className="mb-3">
-                        π5 per route
+                        {gcv(5)}
                       </Badge>
                       <Button size="sm" className="w-full">
                         Get Guide
@@ -373,7 +386,7 @@ export function CrossBorderServices() {
                         Safe transportation to and from border crossings
                       </p>
                       <Badge variant="secondary" className="mb-3">
-                        π15-π40
+                        {gcv(15)} – {gcv(40)}
                       </Badge>
                       <Button size="sm" className="w-full">
                         Book Transport
@@ -389,7 +402,7 @@ export function CrossBorderServices() {
                         Expert advice on immigration requirements and processes
                       </p>
                       <Badge variant="secondary" className="mb-3">
-                        π10 per session
+                        {gcv(10)}
                       </Badge>
                       <Button size="sm" className="w-full">
                         Book Session
@@ -434,7 +447,7 @@ export function CrossBorderServices() {
                       <h3 className="font-semibold mb-2">International Student ID</h3>
                       <p className="text-sm text-muted-foreground mb-3">Get recognized student status across borders</p>
                       <Badge variant="secondary" className="mb-3">
-                        π6
+                        {gcv(6)}
                       </Badge>
                       <Button size="sm" className="w-full">
                         Apply Now
@@ -449,7 +462,7 @@ export function CrossBorderServices() {
                         Required for visa applications and border crossing
                       </p>
                       <Badge variant="secondary" className="mb-3">
-                        π12/year
+                        {gcv(12)}/year
                       </Badge>
                       <Button size="sm" className="w-full">
                         Get Insurance
@@ -464,7 +477,7 @@ export function CrossBorderServices() {
                         Official letter confirming your student status
                       </p>
                       <Badge variant="secondary" className="mb-3">
-                        π3
+                        {gcv(3)}
                       </Badge>
                       <Button size="sm" className="w-full">
                         Request Letter
@@ -479,7 +492,7 @@ export function CrossBorderServices() {
                         Simplified travel within East African Community
                       </p>
                       <Badge variant="secondary" className="mb-3">
-                        π10
+                        {gcv(10)}
                       </Badge>
                       <Button size="sm" className="w-full">
                         Apply Now
@@ -492,7 +505,7 @@ export function CrossBorderServices() {
                       <h3 className="font-semibold mb-2">Health Certificate</h3>
                       <p className="text-sm text-muted-foreground mb-3">Vaccination records and health clearance</p>
                       <Badge variant="secondary" className="mb-3">
-                        π5
+                        {gcv(5)}
                       </Badge>
                       <Button size="sm" className="w-full">
                         Get Certificate
@@ -505,7 +518,7 @@ export function CrossBorderServices() {
                       <h3 className="font-semibold mb-2">Document Translation</h3>
                       <p className="text-sm text-muted-foreground mb-3">Certified translation of academic documents</p>
                       <Badge variant="secondary" className="mb-3">
-                        π8 per doc
+                        {gcv(8)}
                       </Badge>
                       <Button size="sm" className="w-full">
                         Order Translation
