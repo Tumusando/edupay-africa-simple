@@ -130,7 +130,7 @@ type FoodOrder = {
 export function FoodSupplies() {
   const [activeTab, setActiveTab] = useState("browse")
   const [cart, setCart] = useState<string[]>([])
-  const [quantities, setQuantities] = useState<Record<string, number>>({})
+  const [quantities, setQuantities] = useState<Record<string, number | "">>({})
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedSupplier, setSelectedSupplier] = useState<string | null>(null)
   const [orders, setOrders] = useState<FoodOrder[]>([])
@@ -165,7 +165,7 @@ export function FoodSupplies() {
   }, [selectedOrderId])
 
   const addToCart = (productId: string) => {
-    const quantity = Math.max(1, Math.min(500, quantities[productId] || 1))
+    const quantity = Math.max(1, Math.min(500, typeof quantities[productId] === "number" ? quantities[productId] : 1))
     setCart(current => [...current, ...Array.from({ length: quantity }, () => productId)])
   }
   const removeFromCart = (productId: string) => setCart(current => {
@@ -357,7 +357,7 @@ export function FoodSupplies() {
                                 const rawValue = event.target.value
                                 setQuantities(current => ({
                                   ...current,
-                                  [product.id]: rawValue === "" ? 0 : Math.min(500, Math.max(0, Number(rawValue) || 0)),
+                                  [product.id]: rawValue === "" ? "" : Math.min(500, Math.max(0, Number(rawValue) || 0)),
                                 }))
                               }}
                             />
