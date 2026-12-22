@@ -131,7 +131,7 @@ export function HealthInsurance() {
         </div>
 
         <Tabs value={activeTab} onValueChange={(value) => { setActiveTab(value); window.setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 0) }} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-2 gap-1 sm:grid-cols-3 md:grid-cols-5 max-w-full md:max-w-2xl">
+          <TabsList className="grid h-auto min-h-10 w-full grid-cols-2 gap-1 sm:grid-cols-3 md:grid-cols-5 max-w-full md:max-w-2xl">
             <TabsTrigger className="h-auto min-h-10 whitespace-normal px-2 text-center text-xs leading-tight sm:text-sm" value="plans">Plans</TabsTrigger>
             <TabsTrigger className="h-auto min-h-10 whitespace-normal px-2 text-center text-xs leading-tight sm:text-sm" value="enroll">Enroll</TabsTrigger>
             <TabsTrigger className="h-auto min-h-10 whitespace-normal px-2 text-center text-xs leading-tight sm:text-sm" value="claims">Claims</TabsTrigger>

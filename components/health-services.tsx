@@ -211,7 +211,7 @@ export function HealthServices() {
 
       <div className="container mx-auto px-4 py-8">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-2 gap-1 mb-8 md:grid-cols-4">
+          <TabsList className="grid h-auto min-h-10 w-full grid-cols-2 gap-1 mb-8 md:grid-cols-4">
             <TabsTrigger value="clinics">Clinic Directory</TabsTrigger>
             <TabsTrigger value="book">Book an Appointment</TabsTrigger>
             <TabsTrigger value="appointments">My Appointments</TabsTrigger>
