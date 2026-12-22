@@ -61,7 +61,7 @@ const suppliers = [
   },
 ]
 
-const popularProducts = [
+const catalogProducts = [
   {
     id: "1",
     name: "Student Lunch Package",
@@ -102,6 +102,18 @@ const popularProducts = [
     image: "/placeholder.svg?height=200&width=200",
     inStock: true,
   },
+  { id: "5", name: "Fresh Fruit Box", supplier: "Rwanda Fresh Foods Ltd", supplierId: "1", priceUsd: 18, unit: "per box", image: "/placeholder.svg?height=200&width=200", inStock: true },
+  { id: "6", name: "Healthy Snack Pack", supplier: "Rwanda Fresh Foods Ltd", supplierId: "1", priceUsd: 12, unit: "per pack", image: "/placeholder.svg?height=200&width=200", inStock: true },
+  { id: "7", name: "School Tea Break", supplier: "Rwanda Fresh Foods Ltd", supplierId: "1", priceUsd: 30, unit: "per group", image: "/placeholder.svg?height=200&width=200", inStock: true },
+  { id: "8", name: "School Lunch Buffet", supplier: "East Africa Catering", supplierId: "2", priceUsd: 180, unit: "per event", image: "/placeholder.svg?height=200&width=200", inStock: true },
+  { id: "9", name: "Weekly School Catering", supplier: "East Africa Catering", supplierId: "2", priceUsd: 420, unit: "per week", image: "/placeholder.svg?height=200&width=200", inStock: true },
+  { id: "10", name: "Special Diet Meal Plan", supplier: "East Africa Catering", supplierId: "2", priceUsd: 95, unit: "per plan", image: "/placeholder.svg?height=200&width=200", inStock: true },
+  { id: "11", name: "Exercise Books Pack", supplier: "School Supplies Hub", supplierId: "3", priceUsd: 22, unit: "per pack", image: "/placeholder.svg?height=200&width=200", inStock: true },
+  { id: "12", name: "Classroom Cleaning Kit", supplier: "School Supplies Hub", supplierId: "3", priceUsd: 38, unit: "per kit", image: "/placeholder.svg?height=200&width=200", inStock: true },
+  { id: "13", name: "School Sports Equipment", supplier: "School Supplies Hub", supplierId: "3", priceUsd: 140, unit: "per set", image: "/placeholder.svg?height=200&width=200", inStock: true },
+  { id: "14", name: "Balanced Student Meal", supplier: "Healthy Meals Initiative", supplierId: "4", priceUsd: 4.5, unit: "per meal", image: "/placeholder.svg?height=200&width=200", inStock: true },
+  { id: "15", name: "Vegetarian Meal Package", supplier: "Healthy Meals Initiative", supplierId: "4", priceUsd: 5, unit: "per meal", image: "/placeholder.svg?height=200&width=200", inStock: true },
+  { id: "16", name: "Protein & Fruit Package", supplier: "Healthy Meals Initiative", supplierId: "4", priceUsd: 7.5, unit: "per package", image: "/placeholder.svg?height=200&width=200", inStock: true },
 ]
 
 type FoodOrder = {
@@ -160,12 +172,20 @@ export function FoodSupplies() {
     const index = current.indexOf(productId)
     return index === -1 ? current : current.filter((_, itemIndex) => itemIndex !== index)
   })
+  const updateCartQuantity = (productId: string, quantity: number) => {
+    const nextQuantity = Math.max(0, Math.min(500, quantity || 0))
+    setCart(current => {
+      const withoutProduct = current.filter(id => id !== productId)
+      return nextQuantity > 0 ? [...withoutProduct, ...Array.from({ length: nextQuantity }, () => productId)] : withoutProduct
+    })
+    setQuantities(current => ({ ...current, [productId]: Math.max(1, nextQuantity || 1) }))
+  }
   const saveOrders = (next: FoodOrder[]) => {
     setOrders(next)
     try { localStorage.setItem("edupay-suppliers-orders", JSON.stringify(next)) } catch { /* Optional local order history only. */ }
   }
   const makeOrder = (): FoodOrder | null => {
-    const items = cart.map(productId => popularProducts.find(product => product.id === productId)).filter(Boolean)
+    const items = cart.map(productId => catalogProducts.find(product => product.id === productId)).filter(Boolean)
     if (!items.length) return null
     const uniqueItems = [...new Map(items.map(item => [item!.id, item!])).values()]
     const totalUsd = items.reduce((total, item) => total + (item?.priceUsd || 0), 0).toFixed(2)
@@ -301,9 +321,14 @@ export function FoodSupplies() {
 
             {/* Popular Products */}
             <div>
-              <h2 className="text-2xl font-bold mb-4">Popular Products</h2>
+              <h2 className="text-2xl font-bold mb-4">
+                {selectedSupplier ? `${suppliers.find(item => item.id === selectedSupplier)?.name} services` : "Popular Products"}
+              </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                {popularProducts.filter(product => !selectedSupplier || product.supplierId === selectedSupplier).map((product) => (
+                {catalogProducts
+                  .filter(product => !selectedSupplier || product.supplierId === selectedSupplier)
+                  .filter(product => !searchQuery || `${product.name} ${product.supplier}`.toLowerCase().includes(searchQuery.toLowerCase()))
+                  .map((product) => (
                   <Card key={product.id} className="overflow-hidden">
                     <img
                       src={product.image || "/placeholder.svg"}
@@ -450,7 +475,7 @@ export function FoodSupplies() {
                 ) : (
                   <div className="space-y-4">
                     {[...new Set(cart)].map((productId) => {
-                      const product = popularProducts.find((p) => p.id === productId)
+                      const product = catalogProducts.find((p) => p.id === productId)
                       const quantity = cart.filter(id => id === productId).length
                       return product ? (
                         <div key={productId} className="flex items-center gap-4 p-4 border rounded-lg">
@@ -462,7 +487,18 @@ export function FoodSupplies() {
                           <div className="flex-1">
                             <h3 className="font-semibold">{product.name}</h3>
                             <p className="text-sm text-muted-foreground">{product.supplier}</p>
-                            <p className="text-sm font-medium">Students: {quantity}</p>
+                            <div className="mt-2 flex items-center gap-2">
+                              <Label htmlFor={`cart-quantity-${product.id}`} className="text-xs text-muted-foreground">Students</Label>
+                              <Input
+                                id={`cart-quantity-${product.id}`}
+                                type="number"
+                                min={0}
+                                max={500}
+                                className="h-8 w-20"
+                                value={quantity}
+                                onChange={(event) => updateCartQuantity(product.id, Number(event.target.value))}
+                              />
+                            </div>
                           </div>
                           <div className="text-right">
                             <p className="font-bold text-primary">USD {(product.priceUsd * quantity).toFixed(2)}</p>
@@ -479,11 +515,11 @@ export function FoodSupplies() {
                         <span className="text-right text-2xl font-bold text-primary">
                           {cart
                             .reduce((total, id) => {
-                              const product = popularProducts.find((p) => p.id === id)
+                              const product = catalogProducts.find((p) => p.id === id)
                               return total + (product ? product.priceUsd : 0)
                             }, 0)
                             .toFixed(2)} USD
-                          <span className="block text-sm font-normal text-muted-foreground">{referenceUsdToPi(cart.reduce((total, id) => total + (popularProducts.find((p) => p.id === id)?.priceUsd ?? 0), 0).toFixed(2))} Pi community reference</span>
+                          <span className="block text-sm font-normal text-muted-foreground">{referenceUsdToPi(cart.reduce((total, id) => total + (catalogProducts.find((p) => p.id === id)?.priceUsd ?? 0), 0).toFixed(2))} Pi community reference</span>
                         </span>
                       </div>
                       <div className="grid gap-2 sm:grid-cols-2">
