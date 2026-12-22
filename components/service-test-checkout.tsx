@@ -13,7 +13,7 @@ export function ServiceTestCheckout({ serviceId }: { serviceId: string }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [paymentId, setPaymentId] = useState<string | null>(null);
-  const [context, setContext] = useState<{ routeName?: string; school?: string; country?: string; price?: string } | null>(null);
+  const [context, setContext] = useState<{ routeName?: string; school?: string; country?: string; price?: string; orderName?: string; supplier?: string; total?: string } | null>(null);
 
   useEffect(() => {
     initializePi().then(() => setReady(true)).catch(error => setMessage(error instanceof Error ? error.message : "Pi SDK is unavailable"));
@@ -54,10 +54,11 @@ export function ServiceTestCheckout({ serviceId }: { serviceId: string }) {
     } catch (error) { setBusy(false); setMessage(error instanceof Error ? error.message : "Pi checkout failed"); }
   };
 
-  return <section className="mx-auto mt-8 max-w-2xl rounded-xl border bg-card p-5 shadow-sm">
+  return <section id="pi-service-checkout" className="mx-auto mt-8 max-w-2xl rounded-xl border bg-card p-5 shadow-sm">
     <h2 className="text-xl font-semibold">Test this service with Pi</h2>
     <p className="mt-2 text-sm text-muted-foreground">{service.description}. Sandbox/Testnet test amount: {service.piAmount} Pi. This records a test receipt; fulfilment is not a production order yet.</p>
     {context && <div className="mt-4 rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm"><strong>{context.routeName}</strong><p className="mt-1 text-muted-foreground">{context.school} · {context.country} · {context.price}</p></div>}
+    {context && <div className="mt-4 rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm"><strong>{context.orderName}</strong><p className="mt-1 text-muted-foreground">Supplier: {context.supplier} · Cart total: {context.total}</p></div>}
     {message && <p role="alert" className="mt-4 rounded-md bg-muted p-3 text-sm">{message}</p>}
     {paymentId && <p className="mt-3 break-all text-xs text-muted-foreground">Payment ID: {paymentId}</p>}
     {!auth ? <button className="mt-4 rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-60" disabled={!ready || busy} onClick={connect}>{busy ? "Connecting…" : ready ? "Connect Pi to test payment" : "Preparing Pi…"}</button>

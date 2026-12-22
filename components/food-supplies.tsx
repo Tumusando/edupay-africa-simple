@@ -107,6 +107,17 @@ export function FoodSupplies() {
   const addToCart = (productId: string) => {
     setCart([...cart, productId])
   }
+  const checkoutCart = () => {
+    const items = popularProducts.filter(product => cart.includes(product.id))
+    try {
+      sessionStorage.setItem("edupay-suppliers-context", JSON.stringify({
+        orderName: items.map(item => item.name).join(", "),
+        supplier: [...new Set(items.map(item => item.supplier))].join(", "),
+        total: items.reduce((total, item) => total + Number.parseFloat(item.price), 0).toFixed(1) + " Pi",
+      }))
+    } catch { /* Optional UI context only. */ }
+    document.getElementById("pi-service-checkout")?.scrollIntoView({ behavior: "smooth", block: "center" })
+  }
 
   return (
     <div className="min-h-screen bg-background py-8">
@@ -337,9 +348,9 @@ export function FoodSupplies() {
                           Pi
                         </span>
                       </div>
-                      <Button className="w-full" size="lg">
+                      <Button className="w-full" size="lg" onClick={checkoutCart}>
                         <TrendingUp className="w-4 h-4 mr-2" />
-                        Checkout with Pi on GCV
+                        Continue to Pi test checkout
                       </Button>
                     </div>
                   </div>
