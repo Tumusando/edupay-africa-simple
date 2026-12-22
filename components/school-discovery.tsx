@@ -102,6 +102,7 @@ const schools = [
       "Theory",
       "Practical",
     ],
+    drivingCategories: ["A", "B", "C", "D", "E", "F", "G"],
     rating: 4.5,
     students: 300,
     fees: formatSchoolFee(80, "course"),
@@ -197,6 +198,7 @@ const levels = [
   "PhD",
   "Driving School",
 ]
+const drivingCategories = ["All Driving Categories", "A", "B", "C", "D", "E", "F", "G"]
 
 export function SchoolDiscovery() {
   const [activeTab, setActiveTab] = useState<"browse" | "compare" | "favorites" | "applications">("browse")
@@ -204,6 +206,7 @@ export function SchoolDiscovery() {
   const [selectedCountry, setSelectedCountry] = useState("All Countries")
   const [selectedType, setSelectedType] = useState("All Types")
   const [selectedLevel, setSelectedLevel] = useState("All Levels")
+  const [selectedDrivingCategory, setSelectedDrivingCategory] = useState("All Driving Categories")
   const [expandedSchool, setExpandedSchool] = useState<number | null>(null)
   const [favorites, setFavorites] = useState<number[]>([])
   const [compareList, setCompareList] = useState<number[]>([])
@@ -230,7 +233,8 @@ export function SchoolDiscovery() {
     const matchesCountry = selectedCountry === "All Countries" || school.country === selectedCountry
     const matchesType = selectedType === "All Types" || school.type === selectedType
     const matchesLevel = selectedLevel === "All Levels" || school.level.includes(selectedLevel)
-    return matchesSearch && matchesCountry && matchesType && matchesLevel
+    const matchesDrivingCategory = selectedDrivingCategory === "All Driving Categories" || school.drivingCategories?.includes(selectedDrivingCategory)
+    return matchesSearch && matchesCountry && matchesType && matchesLevel && matchesDrivingCategory
   })
 
   const favoriteSchools = schools.filter((school) => favorites.includes(school.id))
@@ -357,6 +361,19 @@ export function SchoolDiscovery() {
                         Driving School is a separate category from academic levels.
                       </p>
                     </div>
+                    {selectedType === "Driving School" && (
+                      <div>
+                        <Label>Driving category</Label>
+                        <Select value={selectedDrivingCategory} onValueChange={setSelectedDrivingCategory}>
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {drivingCategories.map((category) => (
+                              <SelectItem key={category} value={category}>{category}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
                   </div>
                 </div>
               </CardContent>
@@ -466,6 +483,15 @@ export function SchoolDiscovery() {
                         <p className="text-sm">{school.level}</p>
                       </div>
 
+                      {school.type === "Driving School" && (
+                        <div>
+                          <h4 className="font-semibold mb-2">Driving Categories</h4>
+                          <div className="flex flex-wrap gap-2">
+                            {school.drivingCategories?.map((category: string) => <Badge key={category} variant="outline">Category {category}</Badge>)}
+                          </div>
+                        </div>
+                      )}
+
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
                         <div className="flex items-center gap-2">
                           <Phone className="w-4 h-4 text-primary" />
@@ -503,6 +529,7 @@ export function SchoolDiscovery() {
                       >
                         {expandedSchool === school.id ? "Show Less" : "View Details"}
                       </Button>
+                      <Button size="sm" onClick={() => openApplication(school.id)}>Submit Application</Button>
                       <Button variant="ghost" size="sm" onClick={() => toggleFavorite(school.id)}>
                         <Heart
                           className={`w-4 h-4 ${favorites.includes(school.id) ? "fill-red-500 text-red-500" : ""}`}
