@@ -193,13 +193,13 @@ export function HealthServices() {
       <div className="container mx-auto px-4 py-8">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-4 mb-8">
-            <TabsTrigger value="clinics">Clinics</TabsTrigger>
-            <TabsTrigger value="book">Book Appointment</TabsTrigger>
+            <TabsTrigger value="clinics">Clinic Directory</TabsTrigger>
+            <TabsTrigger value="book">Book an Appointment</TabsTrigger>
             <TabsTrigger value="appointments">My Appointments</TabsTrigger>
             <TabsTrigger value="emergency">Emergency</TabsTrigger>
           </TabsList>
 
-          {/* Clinics Directory */}
+          {/* Clinic Directory */}
           <TabsContent value="clinics" className="space-y-6">
             <div className="flex flex-col md:flex-row gap-4 mb-6">
               <Input placeholder="Search clinics, services or locations..." className="md:max-w-md" value={searchTerm} onChange={event => setSearchTerm(event.target.value)} />
@@ -259,7 +259,7 @@ export function HealthServices() {
                     </div>
                     <div className="flex gap-2">
                       <Button className="flex-1" onClick={() => { setSelectedClinic(clinic.name); setActiveTab("book") }}>
-                        Book Appointment
+                        Book this clinic
                       </Button>
                       <Button variant="outline">
                         <Phone className="w-4 h-4" />
@@ -275,9 +275,10 @@ export function HealthServices() {
           <TabsContent value="book" className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle>Book Medical Appointment</CardTitle>
+                <CardTitle>Book a Medical Appointment</CardTitle>
               </CardHeader>
               <CardContent className="space-y-6">
+                {selectedClinic ? <div className="rounded-lg border border-primary/30 bg-primary/5 p-4"><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Selected clinic</p><p className="mt-1 text-lg font-semibold">{selectedClinic}</p><p className="mt-1 text-sm text-muted-foreground">Your appointment and Pi payment will be linked to this clinic.</p></div> : <div className="rounded-lg border border-amber-500/40 bg-amber-50 p-4 text-sm text-amber-950">Choose <strong>Book this clinic</strong> from the Clinic Directory first.</div>}
                 <div className="space-y-2">
                   <Label>Appointment Type</Label>
                   <div className="grid grid-cols-2 gap-4">
@@ -364,7 +365,7 @@ export function HealthServices() {
                     <div>
                       <p className="font-semibold mb-1">Payment Information</p>
                       <p className="text-sm text-muted-foreground">
-                        Consultation fee will be paid in Pi on GCV. You'll receive payment instructions after booking.
+                        This is a Testnet appointment request. The Pi test payment will be linked to the selected clinic and doctor.
                       </p>
                     </div>
                   </div>
@@ -372,7 +373,7 @@ export function HealthServices() {
 
                 <Button className="w-full" size="lg" onClick={confirmAppointment} disabled={!selectedClinic || !selectedDoctor || !date || !time || !patientName || !phone}>
                   <Calendar className="w-4 h-4 mr-2" />
-                  Confirm Appointment
+                  Continue to Pi Payment
                 </Button>
               </CardContent>
             </Card>
