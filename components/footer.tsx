@@ -102,11 +102,6 @@ export function Footer() {
             </h3>
             <ul className="space-y-2">
               <li>
-                <a href="/learning" className="text-sm hover:text-primary transition-colors">
-                  Online Courses
-                </a>
-              </li>
-              <li>
                 <a href="/fees" className="text-sm hover:text-primary transition-colors">
                   Fee Management
                 </a>

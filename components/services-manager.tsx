@@ -12,8 +12,6 @@ import {
   Award,
   Briefcase,
   BookOpen,
-  GraduationCap,
-  Code,
   Globe,
   Handshake,
   MessageSquare,
@@ -142,32 +140,6 @@ const services = [
       { icon: FileText, text: "Immigration documentation" },
       { icon: Bus, text: "Border crossing transportation" },
       { icon: Globe, text: "Multi-country travel planning" },
-    ],
-  },
-  {
-    id: "learning",
-    icon: GraduationCap,
-    title: "Online Courses",
-    shortDesc: "Browse and unlock verified online courses",
-    paymentNote: "Courses paid in Pi on GCV",
-    features: [
-      { icon: BookOpen, text: "Live & recorded classes" },
-      { icon: Video, text: "Course lessons and outlines" },
-      { icon: FileText, text: "Pi payment receipts" },
-      { icon: Trophy, text: "Course access after payment" },
-    ],
-  },
-  {
-    id: "coding",
-    icon: Code,
-    title: "Coding & Tech Training",
-    shortDesc: "Programming courses taught by expert instructors",
-    paymentNote: "Courses paid in Pi on GCV",
-    features: [
-      { icon: Code, text: "Web development (HTML, CSS, JavaScript)" },
-      { icon: Code, text: "Python, Java, C++ programming" },
-      { icon: Globe, text: "Mobile app development" },
-      { icon: UserCheck, text: "Connect with coding teachers" },
     ],
   },
   {
@@ -362,11 +334,6 @@ export function ServicesManager() {
                             New
                           </Badge>
                         )}
-                        {service.id === "coding" && (
-                          <Badge variant="secondary" className="text-xs">
-                            Popular
-                          </Badge>
-                        )}
                         {service.id === "scholarships" && (
                           <Badge variant="secondary" className="text-xs">
                             Scholarships
@@ -379,7 +346,7 @@ export function ServicesManager() {
                         )}
                       </CardTitle>
                       <p className="text-sm text-muted-foreground leading-relaxed">{service.shortDesc}</p>
-                      <p className="text-xs text-primary font-medium mt-1">{service.id === "learning" ? "Verified Pi course checkout available" : service.id === "transport" ? "Routes, passes & Pi test checkout available" : "Open for product testing"}</p>
+                      <p className="text-xs text-primary font-medium mt-1">{service.id === "transport" ? "Routes, passes & Pi test checkout available" : "Open for product testing"}</p>
                     </div>
                   </div>
                   <Button variant="ghost" size="sm" className="shrink-0 ml-2">
@@ -399,7 +366,7 @@ export function ServicesManager() {
                     ))}
                   </div>
                   <Button className="w-full mt-4" size="sm" onClick={() => handleServiceAccess(service.id)}>
-                    {service.id === "learning" ? "Browse verified courses" : service.id === "transport" ? "Open transport tools" : "Open service for testing"}
+                    {service.id === "transport" ? "Open transport tools" : "Open service for testing"}
                   </Button>
                 </CardContent>
               )}

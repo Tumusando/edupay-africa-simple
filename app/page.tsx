@@ -11,7 +11,6 @@ import { CTASection } from "@/components/cta-section";
 import { MobileNav } from "@/components/mobile-nav";
 import { QuickActionsBar } from "@/components/quick-actions-bar";
 import { StudentRegistration } from "@/components/student-registration";
-import { OnlineCoursesPreview } from "@/components/online-courses-preview";
 import { Footer } from "@/components/footer";
 import { LiveChatWidget } from "@/components/live-chat-widget";
 
@@ -49,11 +48,11 @@ export default function HomePage() {
   return <div className="min-h-screen bg-background">
     <MobileNav />
     <div className="text-center p-5">
-      {username ? <><h2>Welcome to EduPay Africa, {username} 👋</h2><Link href="/learning" className="mt-2 inline-block rounded bg-primary px-5 py-3 text-primary-foreground">Browse verified courses</Link><br /><Link href="/history" className="mt-2 inline-block text-primary">View transaction history</Link><br /><button onClick={() => setUsername(null)} className="mt-2 rounded bg-destructive px-4 py-2 text-white">Logout</button></>
+      {username ? <><h2>Welcome to EduPay Africa, {username} 👋</h2><Link href="/history" className="mt-2 inline-block text-primary">View transaction history</Link><br /><button onClick={() => setUsername(null)} className="mt-2 rounded bg-destructive px-4 py-2 text-white">Logout</button></>
         : <button onClick={handleLogin} disabled={loading || !sdkReady} className="rounded bg-primary px-5 py-3 text-primary-foreground disabled:opacity-60">{loading ? "Connecting to Pi…" : sdkReady ? "Login with Pi" : "Preparing Pi…"}</button>}
       {sdkError && <p role="alert" className="mt-3 text-destructive">{sdkError}</p>}
     </div>
-    <main><HeroSection /><StudentRegistration /><OnlineCoursesPreview /><ServicesManager /><StatsSection /><FeaturesSection /><CTASection /></main>
+    <main><HeroSection /><StudentRegistration /><ServicesManager /><StatsSection /><FeaturesSection /><CTASection /></main>
     <Footer /><QuickActionsBar /><LiveChatWidget />
   </div>;
 }
