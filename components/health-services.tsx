@@ -95,7 +95,7 @@ const doctors = [
     experience: "12 years",
     rating: 4.9,
     availability: "Mon-Fri",
-    consultationFee: "0.5 Pi",
+    consultationFee: "USD 5.00 reference",
   },
   {
     id: 2,
@@ -104,7 +104,7 @@ const doctors = [
     experience: "8 years",
     rating: 4.7,
     availability: "Tue-Sat",
-    consultationFee: "0.7 Pi",
+    consultationFee: "USD 7.00 reference",
   },
   {
     id: 3,
@@ -113,7 +113,7 @@ const doctors = [
     experience: "10 years",
     rating: 4.8,
     availability: "Mon-Sat",
-    consultationFee: "0.6 Pi",
+    consultationFee: "USD 6.00 reference",
   },
 ]
 
@@ -208,7 +208,7 @@ export function HealthServices() {
 
       <div className="container mx-auto px-4 py-8">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-4 mb-8">
+          <TabsList className="grid w-full grid-cols-2 gap-1 mb-8 md:grid-cols-4">
             <TabsTrigger value="clinics">Clinic Directory</TabsTrigger>
             <TabsTrigger value="book">Book an Appointment</TabsTrigger>
             <TabsTrigger value="appointments">My Appointments</TabsTrigger>
@@ -381,7 +381,7 @@ export function HealthServices() {
                     <div>
                       <p className="font-semibold mb-1">Payment Information</p>
                       <p className="text-sm text-muted-foreground">
-                        This is a Testnet appointment request. The Pi test payment will be linked to the selected clinic and doctor.
+                        Provider prices are shown as USD community references. Testnet checkout uses a fixed 0.01 Pi sandbox amount; it is not a real provider settlement.
                       </p>
                     </div>
                   </div>
