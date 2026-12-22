@@ -131,17 +131,17 @@ export function HealthInsurance() {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-2 gap-1 md:grid-cols-5 max-w-2xl">
-            <TabsTrigger value="plans">Plans</TabsTrigger>
-            <TabsTrigger value="enroll">Enroll</TabsTrigger>
-            <TabsTrigger value="claims">Claims</TabsTrigger>
-            <TabsTrigger value="coverage">My Coverage</TabsTrigger>
-            <TabsTrigger value="dependents">Dependents</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-2 gap-1 sm:grid-cols-3 md:grid-cols-5 max-w-full md:max-w-2xl">
+            <TabsTrigger className="h-auto min-h-10 whitespace-normal px-2 text-center text-xs leading-tight sm:text-sm" value="plans">Plans</TabsTrigger>
+            <TabsTrigger className="h-auto min-h-10 whitespace-normal px-2 text-center text-xs leading-tight sm:text-sm" value="enroll">Enroll</TabsTrigger>
+            <TabsTrigger className="h-auto min-h-10 whitespace-normal px-2 text-center text-xs leading-tight sm:text-sm" value="claims">Claims</TabsTrigger>
+            <TabsTrigger className="h-auto min-h-10 whitespace-normal px-2 text-center text-xs leading-tight sm:text-sm" value="coverage">My Coverage</TabsTrigger>
+            <TabsTrigger className="h-auto min-h-10 whitespace-normal px-2 text-center text-xs leading-tight sm:text-sm" value="dependents">Dependents</TabsTrigger>
           </TabsList>
 
           <TabsContent value="plans" className="space-y-6">
             <div>
-              <h2 className="text-2xl font-bold mb-2">Available Insurance Plans</h2>
+              <h2 className="max-w-full text-2xl font-bold leading-snug">Available Insurance Plans</h2>
               <p className="text-muted-foreground mb-6">Choose the plan that best fits your needs</p>
             </div>
 
