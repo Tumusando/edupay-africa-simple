@@ -52,7 +52,10 @@ export function ServiceTestCheckout({ serviceId }: { serviceId: string }) {
             await piRequest("/api/payments/complete", auth.accessToken, { paymentId: id, txid });
             forgetPayment(auth.user.uid, id); setMessage("Payment confirmed. Your service test request was recorded.");
             let orderId: string | undefined;
-            try { orderId = JSON.parse(sessionStorage.getItem("edupay-" + serviceId + "-context") || "{}").orderId; } catch { /* Optional service context only. */ }
+            try {
+              const savedContext = JSON.parse(sessionStorage.getItem("edupay-" + serviceId + "-context") || "{}");
+              orderId = savedContext.orderId || savedContext.bookingId;
+            } catch { /* Optional service context only. */ }
             window.dispatchEvent(new CustomEvent("edupay-service-payment-complete", { detail: { serviceId, paymentId: id, orderId } }));
           } catch (error) { setMessage(error instanceof Error ? error.message : "Payment completion failed"); throw error; }
           finally { setBusy(false); }

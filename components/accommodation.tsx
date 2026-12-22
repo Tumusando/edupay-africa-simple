@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Home, MapPin, Users, Star, Building, Search } from "lucide-react"
+import { referenceUsdToPi } from "@/lib/pricing"
 
 const accommodations = [
   {
@@ -16,7 +17,7 @@ const accommodations = [
     type: "Student Dormitory",
     location: "Kigali, Rwanda",
     country: "Rwanda",
-    price: "150 Pi/month",
+    priceUsd: 150,
     capacity: "4 students per room",
     rating: 4.5,
     available: true,
@@ -30,7 +31,7 @@ const accommodations = [
     type: "Teacher Housing",
     location: "Nyamirambo, Kigali",
     country: "Rwanda",
-    price: "300 Pi/month",
+    priceUsd: 300,
     capacity: "1-2 bedrooms",
     rating: 4.8,
     available: true,
@@ -44,7 +45,7 @@ const accommodations = [
     type: "Student Dormitory",
     location: "Nairobi, Kenya",
     country: "Kenya",
-    price: "180 Pi/month",
+    priceUsd: 180,
     capacity: "2-3 students per room",
     rating: 4.3,
     available: true,
@@ -58,7 +59,7 @@ const accommodations = [
     type: "Teacher Housing",
     location: "Kampala, Uganda",
     country: "Uganda",
-    price: "280 Pi/month",
+    priceUsd: 280,
     capacity: "2 bedrooms",
     rating: 4.6,
     available: false,
@@ -72,7 +73,7 @@ const accommodations = [
     type: "Student Dormitory",
     location: "Dar es Salaam, Tanzania",
     country: "Tanzania",
-    price: "140 Pi/month",
+    priceUsd: 140,
     capacity: "4 students per room",
     rating: 4.2,
     available: true,
@@ -86,7 +87,7 @@ const accommodations = [
     type: "Teacher Housing",
     location: "Butare, Rwanda",
     country: "Rwanda",
-    price: "250 Pi/month",
+    priceUsd: 250,
     capacity: "1-3 bedrooms",
     rating: 4.7,
     available: true,
@@ -101,6 +102,61 @@ export function Accommodation() {
   const [selectedCountry, setSelectedCountry] = useState("all")
   const [selectedType, setSelectedType] = useState("all")
   const [activeTab, setActiveTab] = useState("browse")
+  const [selectedAccommodation, setSelectedAccommodation] = useState<(typeof accommodations)[number] | null>(null)
+  const [months, setMonths] = useState(1)
+  const [occupants, setOccupants] = useState(1)
+  const [bookings, setBookings] = useState<Array<{ id: string; name: string; location: string; totalUsd: string; totalPi: string; status: "pending" | "completed"; paymentId?: string }>>([])
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("edupay-accommodation-bookings")
+      if (saved) setBookings(JSON.parse(saved))
+    } catch { /* Optional local booking history only. */ }
+    const onPayment = (event: Event) => {
+      const detail = (event as CustomEvent<{ serviceId?: string; paymentId?: string; orderId?: string }>).detail
+      if (detail.serviceId !== "accommodation" || !detail.paymentId || !detail.orderId) return
+      setBookings(current => {
+        const next = current.map(booking => booking.id === detail.orderId ? { ...booking, status: "completed" as const, paymentId: detail.paymentId } : booking)
+        try { localStorage.setItem("edupay-accommodation-bookings", JSON.stringify(next)) } catch { /* Optional local booking history only. */ }
+        return next
+      })
+      setSelectedAccommodation(null)
+      try { sessionStorage.removeItem("edupay-accommodation-context") } catch { /* Optional service context only. */ }
+    }
+    window.addEventListener("edupay-service-payment-complete", onPayment)
+    return () => window.removeEventListener("edupay-service-payment-complete", onPayment)
+  }, [])
+
+  const bookAccommodation = (accommodation: (typeof accommodations)[number]) => {
+    const safeMonths = Math.max(1, Math.min(12, months))
+    const safeOccupants = Math.max(1, Math.min(10, occupants))
+    const totalUsd = (accommodation.priceUsd * safeMonths * safeOccupants).toFixed(2)
+    const booking = {
+      id: `stay-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      name: accommodation.name,
+      location: accommodation.location,
+      totalUsd,
+      totalPi: referenceUsdToPi(totalUsd),
+      status: "pending" as const,
+    }
+    setBookings(current => {
+      const next = [...current, booking]
+      try { localStorage.setItem("edupay-accommodation-bookings", JSON.stringify(next)) } catch { /* Optional local booking history only. */ }
+      return next
+    })
+    setSelectedAccommodation(accommodation)
+    try {
+      sessionStorage.setItem("edupay-accommodation-context", JSON.stringify({
+        bookingId: booking.id,
+        routeName: accommodation.name,
+        school: accommodation.location,
+        country: `${safeMonths} month(s) · ${safeOccupants} occupant(s)`,
+        price: `USD ${totalUsd} · ${booking.totalPi} Pi reference`,
+      }))
+      window.dispatchEvent(new CustomEvent("edupay-service-context-updated", { detail: { serviceId: "accommodation", context: { bookingId: booking.id, routeName: accommodation.name, school: accommodation.location, country: `${safeMonths} month(s) · ${safeOccupants} occupant(s)`, price: `USD ${totalUsd} · ${booking.totalPi} Pi reference` } } }))
+    } catch { /* Optional service context only. */ }
+    document.getElementById("pi-service-checkout")?.scrollIntoView({ behavior: "smooth", block: "center" })
+  }
 
   const filteredAccommodations = accommodations.filter((acc) => {
     const matchesSearch =
@@ -182,8 +238,20 @@ export function Accommodation() {
                     </select>
                   </div>
                 </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t pt-4">
+                  <div className="space-y-2"><Label htmlFor="stay-months">Number of months</Label><Input id="stay-months" type="number" min={1} max={12} value={months} onChange={event => setMonths(Math.max(1, Math.min(12, Number(event.target.value) || 1)))} /></div>
+                  <div className="space-y-2"><Label htmlFor="stay-occupants">Number of students/occupants</Label><Input id="stay-occupants" type="number" min={1} max={10} value={occupants} onChange={event => setOccupants(Math.max(1, Math.min(10, Number(event.target.value) || 1)))} /></div>
+                </div>
+                <p className="text-xs text-muted-foreground">Hitamo amezi n’umubare w’abazaba muri accommodation mbere yo gukanda Book Now. Total ihita ibarwa kuri listing wahisemo.</p>
               </CardContent>
             </Card>
+
+            {selectedAccommodation && <Card className="border-primary/30 bg-primary/5">
+              <CardContent className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div><p className="font-semibold">Selected: {selectedAccommodation.name}</p><p className="text-sm text-muted-foreground">{months} month(s) · {occupants} occupant(s) · Total: USD {(selectedAccommodation.priceUsd * months * occupants).toFixed(2)}</p></div>
+                <Badge variant="secondary">Booking ready for Pi checkout</Badge>
+              </CardContent>
+            </Card>}
 
             {/* Accommodation Listings */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -235,10 +303,10 @@ export function Accommodation() {
 
                     <div className="flex items-center justify-between pt-2 border-t">
                       <div>
-                        <div className="text-2xl font-bold text-primary">{acc.price}</div>
-                        <div className="text-xs text-muted-foreground">via Pi on GCV</div>
+                        <div className="text-2xl font-bold text-primary">USD {acc.priceUsd.toFixed(2)}/month</div>
+                        <div className="text-xs text-muted-foreground">{referenceUsdToPi(acc.priceUsd.toFixed(2))} Pi reference/month</div>
                       </div>
-                      <Button disabled={!acc.available}>{acc.available ? "Book Now" : "Not Available"}</Button>
+                      <Button disabled={!acc.available} onClick={() => bookAccommodation(acc)}>{acc.available ? "Book Now" : "Not Available"}</Button>
                     </div>
                   </CardContent>
                 </Card>
@@ -253,13 +321,19 @@ export function Accommodation() {
                 <CardDescription>View and manage your accommodation bookings</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="text-center py-12 text-muted-foreground">
+                {bookings.length === 0 ? <div className="text-center py-12 text-muted-foreground">
                   <Home className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                  <p>You have no active bookings</p>
-                  <Button className="mt-4" onClick={() => setActiveTab("browse")}>
-                    Browse Accommodation
-                  </Button>
-                </div>
+                  <p>You have no bookings</p>
+                  <Button className="mt-4" onClick={() => setActiveTab("browse")}>Browse Accommodation</Button>
+                </div> : <div className="space-y-3">
+                  {bookings.map(booking => <div key={booking.id} className="rounded-lg border p-4">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                      <div><p className="font-semibold">{booking.name}</p><p className="text-sm text-muted-foreground">{booking.location}</p><p className="mt-1 text-sm">USD {booking.totalUsd} · {booking.totalPi} Pi reference</p></div>
+                      <Badge variant={booking.status === "completed" ? "secondary" : "outline"}>{booking.status === "completed" ? "Paid / confirmed" : "Awaiting Pi payment"}</Badge>
+                    </div>
+                    {booking.paymentId && <p className="mt-2 break-all text-xs text-muted-foreground">Payment ID: {booking.paymentId}</p>}
+                  </div>)}
+                </div>}
               </CardContent>
             </Card>
           </TabsContent>
