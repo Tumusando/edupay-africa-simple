@@ -352,8 +352,14 @@ export function FoodSupplies() {
                               min={1}
                               max={500}
                               className="h-8 w-20"
-                              value={quantities[product.id] || 1}
-                              onChange={(event) => setQuantities(current => ({ ...current, [product.id]: Math.max(1, Number(event.target.value) || 1) }))}
+                              value={quantities[product.id] ?? 1}
+                              onChange={(event) => {
+                                const rawValue = event.target.value
+                                setQuantities(current => ({
+                                  ...current,
+                                  [product.id]: rawValue === "" ? 0 : Math.min(500, Math.max(0, Number(rawValue) || 0)),
+                                }))
+                              }}
                             />
                           </div>
                           <Button className="w-full" size="sm" onClick={() => addToCart(product.id)} disabled={cart.includes(product.id)}>
