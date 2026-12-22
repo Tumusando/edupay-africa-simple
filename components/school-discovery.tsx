@@ -211,7 +211,7 @@ export function SchoolDiscovery() {
   const [favorites, setFavorites] = useState<number[]>([])
   const [compareList, setCompareList] = useState<number[]>([])
   const [applicationSchoolId, setApplicationSchoolId] = useState<number | null>(null)
-  const [applications, setApplications] = useState<{ id: number; school: string; status: string; submittedAt: string }[]>([])
+  const [applications, setApplications] = useState<{ id: number; school: string; program: string; level: string; category: string; status: string; submittedAt: string }[]>([])
 
   const toggleFavorite = (id: number) => {
     setFavorites((prev) => (prev.includes(id) ? prev.filter((fav) => fav !== id) : [...prev, id]))
@@ -392,21 +392,25 @@ export function SchoolDiscovery() {
                       onSubmit={(event) => {
                         event.preventDefault()
                         const form = new FormData(event.currentTarget)
+                        const program = String(form.get("program") || "")
+                        const level = String(form.get("level") || "")
+                        const category = String(form.get("category") || "")
                         setApplications((current) => [
                           ...current,
-                          { id: Date.now(), school: applicationSchool.name, status: "Submitted", submittedAt: new Date().toLocaleDateString() },
+                          { id: Date.now(), school: applicationSchool.name, program, level, category, status: "Submitted", submittedAt: new Date().toLocaleDateString() },
                         ])
                         setApplicationSchoolId(null)
                         setActiveTab("applications")
                         event.currentTarget.reset()
-                        void form
                       }}
                     >
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div><Label htmlFor="applicant-name">Full name *</Label><Input id="applicant-name" name="name" required placeholder="Your full name" /></div>
                         <div><Label htmlFor="applicant-email">Email *</Label><Input id="applicant-email" name="email" type="email" required placeholder="you@example.com" /></div>
                         <div><Label htmlFor="applicant-phone">Phone number</Label><Input id="applicant-phone" name="phone" placeholder="+250..." /></div>
-                        <div><Label htmlFor="applicant-program">Program / level *</Label><Input id="applicant-program" name="program" required placeholder="e.g. Secondary, Web Development" /></div>
+                        <div><Label htmlFor="applicant-program">Program / subject *</Label><select id="applicant-program" name="program" required className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"><option value="">Choose what you want</option>{applicationSchool.subjects.map((subject) => <option key={subject} value={subject}>{subject}</option>)}</select></div>
+                        <div><Label htmlFor="applicant-level">Level / course *</Label><select id="applicant-level" name="level" required className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"><option value="">Choose a level</option>{applicationSchool.level.split(",").map((level) => <option key={level.trim()} value={level.trim()}>{level.trim()}</option>)}</select></div>
+                        {applicationSchool.type === "Driving School" && <div><Label htmlFor="applicant-category">Driving category *</Label><select id="applicant-category" name="category" required className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"><option value="">Choose category</option>{applicationSchool.drivingCategories?.map((category: string) => <option key={category} value={category}>Category {category}</option>)}</select></div>}
                       </div>
                       <div><Label htmlFor="applicant-message">Message to the school</Label><Textarea id="applicant-message" name="message" rows={3} placeholder="Tell the school what you would like to know..." /></div>
                       <div className="flex gap-2">
@@ -735,7 +739,8 @@ export function SchoolDiscovery() {
               {applications.map((application) => (
                 <Card key={application.id}>
                   <CardHeader><CardTitle>{application.school}</CardTitle></CardHeader>
-                  <CardContent className="flex items-center justify-between gap-4 text-sm">
+                  <CardContent className="flex flex-col items-start gap-2 text-sm">
+                    <span>{application.program} · {application.level}{application.category ? ` · Category ${application.category}` : ""}</span>
                     <span>Submitted: {application.submittedAt}</span>
                     <Badge>{application.status}</Badge>
                   </CardContent>
