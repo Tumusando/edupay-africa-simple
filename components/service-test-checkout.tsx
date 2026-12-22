@@ -45,6 +45,7 @@ export function ServiceTestCheckout({ serviceId }: { serviceId: string }) {
           try {
             await piRequest("/api/payments/complete", auth.accessToken, { paymentId: id, txid });
             forgetPayment(auth.user.uid, id); setMessage("Payment confirmed. Your service test request was recorded.");
+            window.dispatchEvent(new CustomEvent("edupay-service-payment-complete", { detail: { serviceId, paymentId: id } }));
           } catch (error) { setMessage(error instanceof Error ? error.message : "Payment completion failed"); throw error; }
           finally { setBusy(false); }
         },

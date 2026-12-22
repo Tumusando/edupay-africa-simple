@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -104,6 +104,22 @@ export function FoodSupplies() {
   const [activeTab, setActiveTab] = useState("browse")
   const [cart, setCart] = useState<string[]>([])
   const [searchQuery, setSearchQuery] = useState("")
+  const [selectedSupplier, setSelectedSupplier] = useState<string | null>(null)
+  const [receivedOrder, setReceivedOrder] = useState<{ paymentId: string; items: string[] } | null>(null)
+
+  useEffect(() => {
+    const onPayment = (event: Event) => {
+      const detail = (event as CustomEvent<{ serviceId?: string; paymentId?: string }>).detail
+      if (detail.serviceId !== "suppliers" || !detail.paymentId) return
+      const items = popularProducts.filter(product => cart.includes(product.id)).map(product => product.name)
+      setReceivedOrder({ paymentId: detail.paymentId, items })
+      setCart([])
+      setActiveTab("orders")
+      try { sessionStorage.removeItem("edupay-suppliers-context") } catch { /* Optional UI context only. */ }
+    }
+    window.addEventListener("edupay-service-payment-complete", onPayment)
+    return () => window.removeEventListener("edupay-service-payment-complete", onPayment)
+  }, [cart])
 
   const addToCart = (productId: string) => {
     setCart([...cart, productId])
@@ -186,7 +202,7 @@ export function FoodSupplies() {
             <div>
               <h2 className="text-2xl font-bold mb-4">Popular Products</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                {popularProducts.map((product) => (
+                {popularProducts.filter(product => !selectedSupplier || product.supplier.includes(selectedSupplier)).map((product) => (
                   <Card key={product.id} className="overflow-hidden">
                     <img
                       src={product.image || "/placeholder.svg"}
@@ -298,7 +314,7 @@ export function FoodSupplies() {
                         </div>
                         <div className="flex items-center justify-between">
                           <span className="text-sm text-muted-foreground">Minimum order: {supplier.minOrder}</span>
-                          <Button size="sm">View Products</Button>
+                        <Button size="sm" onClick={() => { setSelectedSupplier(supplier.name.split(" ")[0]); setActiveTab("browse") }}>View Products</Button>
                         </div>
                       </div>
                     </CardContent>
@@ -376,7 +392,12 @@ export function FoodSupplies() {
               <h2 className="text-2xl font-bold mb-4">Recent Orders</h2>
               <Card>
                 <CardContent className="p-6">
-                  <div className="text-center text-muted-foreground">
+                    {receivedOrder && <div className="mb-5 rounded-lg border border-green-600/40 bg-green-50 p-4 text-green-950">
+                      <strong>Order received successfully</strong>
+                      <p className="mt-1 text-sm">Your Pi test order was recorded. {receivedOrder.items.length ? receivedOrder.items.join(", ") : "Food & supplies order"}</p>
+                      <p className="mt-1 break-all text-xs">Payment ID: {receivedOrder.paymentId}</p>
+                    </div>}
+                    <div className="text-center text-muted-foreground">
                     <Package className="w-12 h-12 mx-auto mb-3 opacity-50" />
                     <p>No previous orders</p>
                   </div>
