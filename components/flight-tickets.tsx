@@ -21,7 +21,9 @@ import {
   Shield,
   FileText,
   Globe,
+  ArrowLeft,
 } from "lucide-react"
+import { referenceUsdToPi } from "@/lib/pricing"
 
 const popularRoutes = [
   {
@@ -29,7 +31,7 @@ const popularRoutes = [
     from: "Kigali, Rwanda",
     to: "Nairobi, Kenya",
     airline: "RwandAir",
-    price: 25,
+    priceUsd: 25,
     duration: "1h 15m",
     stops: "Direct",
     studentDiscount: true,
@@ -39,7 +41,7 @@ const popularRoutes = [
     from: "Kampala, Uganda",
     to: "Dar es Salaam, Tanzania",
     airline: "Kenya Airways",
-    price: 35,
+    priceUsd: 35,
     duration: "2h 30m",
     stops: "Direct",
     studentDiscount: true,
@@ -49,7 +51,7 @@ const popularRoutes = [
     from: "Kigali, Rwanda",
     to: "Dubai, UAE",
     airline: "Ethiopian Airlines",
-    price: 120,
+    priceUsd: 120,
     duration: "5h 45m",
     stops: "1 stop",
     studentDiscount: true,
@@ -59,7 +61,7 @@ const popularRoutes = [
     from: "Nairobi, Kenya",
     to: "London, UK",
     airline: "Kenya Airways",
-    price: 180,
+    priceUsd: 180,
     duration: "9h 15m",
     stops: "Direct",
     studentDiscount: true,
@@ -69,7 +71,7 @@ const popularRoutes = [
     from: "Addis Ababa, Ethiopia",
     to: "New York, USA",
     airline: "Ethiopian Airlines",
-    price: 220,
+    priceUsd: 220,
     duration: "14h 30m",
     stops: "Direct",
     studentDiscount: true,
@@ -79,7 +81,7 @@ const popularRoutes = [
     from: "Dar es Salaam, Tanzania",
     to: "Paris, France",
     airline: "Air France",
-    price: 195,
+    priceUsd: 195,
     duration: "11h 20m",
     stops: "1 stop",
     studentDiscount: true,
@@ -93,7 +95,7 @@ const myBookings = [
     to: "Nairobi",
     date: "2024-02-15",
     status: "Confirmed",
-    price: 25,
+    priceUsd: 25,
   },
   {
     id: "BK2024002",
@@ -101,7 +103,7 @@ const myBookings = [
     to: "London",
     date: "2024-03-20",
     status: "Pending",
-    price: 180,
+    priceUsd: 180,
   },
 ]
 
@@ -110,35 +112,46 @@ const additionalServices = [
     icon: FileText,
     title: "Visa Assistance",
     description: "Expert help with visa applications for all countries",
-    price: 5,
+    priceUsd: 5,
   },
   {
     icon: Shield,
     title: "Travel Insurance",
     description: "Comprehensive coverage for medical & trip cancellation",
-    price: 8,
+    priceUsd: 8,
   },
   {
     icon: Briefcase,
     title: "Baggage Tracking",
     description: "Real-time tracking of your checked luggage",
-    price: 2,
+    priceUsd: 2,
   },
   {
     icon: Globe,
     title: "Airport Transfers",
     description: "Pre-book pickup and drop-off services",
-    price: 10,
+    priceUsd: 10,
   },
 ]
 
 export function FlightTickets() {
   const [activeTab, setActiveTab] = useState("search")
 
+  const selectRoute = (route: typeof popularRoutes[number]) => {
+    const totalPi = referenceUsdToPi(route.priceUsd.toFixed(2))
+    try {
+      const context = { orderId: `flight-${Date.now()}`, orderName: `${route.from} to ${route.to}`, supplier: route.airline, totalUsd: route.priceUsd.toFixed(2), totalPi }
+      sessionStorage.setItem("edupay-flights-context", JSON.stringify(context))
+      window.dispatchEvent(new CustomEvent("edupay-service-context-updated", { detail: { serviceId: "flights", context: { ...context, routeName: `${route.from} → ${route.to}`, school: route.airline, country: route.duration, price: `USD ${route.priceUsd.toFixed(2)} · ${totalPi} Pi GCV reference` } } }))
+    } catch { /* Optional flight context only. */ }
+    document.getElementById("pi-service-checkout")?.scrollIntoView({ behavior: "smooth", block: "center" })
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <div className="bg-gradient-to-b from-primary/10 to-background py-8 md:py-12">
         <div className="container mx-auto px-4">
+          <div className="mb-4"><a href="/" className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-muted"><ArrowLeft className="h-4 w-4" />Back to EduPay Africa</a></div>
           <div className="flex items-center gap-3 mb-3">
             <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center">
               <Plane className="w-6 h-6 text-primary-foreground" />
@@ -149,14 +162,14 @@ export function FlightTickets() {
             Book international and domestic flights for students studying abroad
           </p>
           <Badge variant="secondary" className="mt-3">
-            All payments in Pi on GCV
+            USD prices with Pi GCV reference
           </Badge>
         </div>
       </div>
 
       <div className="container mx-auto px-4 py-8">
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-4 mb-8">
+          <TabsList className="grid h-auto min-h-10 w-full grid-cols-2 gap-1 mb-8 md:grid-cols-4">
             <TabsTrigger value="search">Search Flights</TabsTrigger>
             <TabsTrigger value="bookings">My Bookings</TabsTrigger>
             <TabsTrigger value="services">Travel Services</TabsTrigger>
@@ -257,10 +270,10 @@ export function FlightTickets() {
                         </div>
                         <div className="flex items-center gap-4">
                           <div className="text-right">
-                            <div className="text-2xl font-bold text-primary">π {route.price}</div>
-                            <div className="text-xs text-muted-foreground">per person</div>
+                            <div className="text-2xl font-bold text-primary">USD {route.priceUsd.toFixed(2)}</div>
+                            <div className="text-xs text-muted-foreground">{referenceUsdToPi(route.priceUsd.toFixed(2))} Pi GCV reference · per person</div>
                           </div>
-                          <Button size="sm">
+                          <Button size="sm" onClick={() => selectRoute(route)}>
                             <CreditCard className="w-4 h-4 mr-2" />
                             Book Now
                           </Button>
@@ -304,7 +317,8 @@ export function FlightTickets() {
                           </div>
                         </div>
                         <div className="text-right">
-                          <div className="text-xl font-bold text-primary">π {booking.price}</div>
+                          <div className="text-xl font-bold text-primary">USD {booking.priceUsd.toFixed(2)}</div>
+                          <div className="text-xs text-muted-foreground">{referenceUsdToPi(booking.priceUsd.toFixed(2))} Pi GCV reference</div>
                           <Button variant="outline" size="sm" className="mt-2 bg-transparent">
                             View Details
                           </Button>
@@ -338,7 +352,7 @@ export function FlightTickets() {
                         <h4 className="font-semibold mb-1">{service.title}</h4>
                         <p className="text-sm text-muted-foreground mb-3">{service.description}</p>
                         <div className="flex items-center justify-between">
-                          <span className="text-lg font-bold text-primary">π {service.price}</span>
+                          <span className="text-lg font-bold text-primary">USD {service.priceUsd.toFixed(2)}<span className="block text-xs font-normal text-muted-foreground">{referenceUsdToPi(service.priceUsd.toFixed(2))} Pi GCV reference</span></span>
                           <Button size="sm" variant="outline">
                             Add Service
                           </Button>
