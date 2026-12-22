@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -121,6 +121,56 @@ export function HealthServices() {
   const [selectedClinic, setSelectedClinic] = useState("")
   const [selectedDoctor, setSelectedDoctor] = useState("")
   const [appointmentType, setAppointmentType] = useState("in-person")
+  const [activeTab, setActiveTab] = useState("clinics")
+  const [searchTerm, setSearchTerm] = useState("")
+  const [country, setCountry] = useState("all")
+  const [date, setDate] = useState("")
+  const [time, setTime] = useState("")
+  const [reason, setReason] = useState("")
+  const [patientName, setPatientName] = useState("")
+  const [phone, setPhone] = useState("")
+  const [myAppointments, setMyAppointments] = useState<Array<Record<string, string | boolean>>>([])
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("edupay-health-appointments")
+      if (saved) setMyAppointments(JSON.parse(saved))
+    } catch { /* Optional local appointment history only. */ }
+    const onPayment = (event: Event) => {
+      const detail = (event as CustomEvent<{ serviceId?: string; paymentId?: string; orderId?: string }>).detail
+      if (detail.serviceId !== "health" || !detail.paymentId) return
+      setMyAppointments(current => {
+        const targetId = detail.orderId || String(current.at(-1)?.id || "")
+        const next = current.map(appointment => appointment.id === targetId ? { ...appointment, paid: true, paymentId: detail.paymentId || "" } : appointment)
+        try { localStorage.setItem("edupay-health-appointments", JSON.stringify(next)) } catch { /* Optional local appointment history only. */ }
+        return next
+      })
+    }
+    window.addEventListener("edupay-service-payment-complete", onPayment)
+    return () => window.removeEventListener("edupay-service-payment-complete", onPayment)
+  }, [])
+
+  const filteredClinics = clinics.filter(clinic => {
+    const matchesSearch = `${clinic.name} ${clinic.location} ${clinic.services.join(" ")}`.toLowerCase().includes(searchTerm.toLowerCase())
+    const matchesCountry = country === "all" || clinic.location.toLowerCase().includes(country)
+    return matchesSearch && matchesCountry
+  })
+
+  const confirmAppointment = () => {
+    if (!selectedClinic || !selectedDoctor || !date || !time || !patientName || !phone) return
+    const id = `health-${Date.now()}`
+    const appointment = { id, clinic: selectedClinic, doctor: selectedDoctor, date, time, reason, patientName, phone, type: appointmentType, status: "upcoming", paid: false }
+    const next = [...myAppointments, appointment]
+    setMyAppointments(next)
+    try {
+      localStorage.setItem("edupay-health-appointments", JSON.stringify(next))
+      const doctor = doctors.find(item => item.name === selectedDoctor)
+      sessionStorage.setItem("edupay-health-context", JSON.stringify({ orderId: id, orderName: `${selectedDoctor} consultation`, supplier: selectedClinic, totalUsd: "3.14", totalPi: "0.01 Pi Sandbox test amount" }))
+      window.dispatchEvent(new CustomEvent("edupay-service-context-updated", { detail: { serviceId: "health", context: { orderId: id, routeName: `${selectedDoctor} consultation`, school: selectedClinic, country: `${date} at ${time}`, price: `${doctor?.consultationFee || "Testnet fee"} · Sandbox test payment` } } }))
+    } catch { /* Optional appointment context only. */ }
+    setActiveTab("appointments")
+    document.getElementById("pi-service-checkout")?.scrollIntoView({ behavior: "smooth", block: "center" })
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -141,7 +191,7 @@ export function HealthServices() {
       </div>
 
       <div className="container mx-auto px-4 py-8">
-        <Tabs defaultValue="clinics" className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-4 mb-8">
             <TabsTrigger value="clinics">Clinics</TabsTrigger>
             <TabsTrigger value="book">Book Appointment</TabsTrigger>
@@ -152,12 +202,13 @@ export function HealthServices() {
           {/* Clinics Directory */}
           <TabsContent value="clinics" className="space-y-6">
             <div className="flex flex-col md:flex-row gap-4 mb-6">
-              <Input placeholder="Search clinics..." className="md:max-w-md" />
-              <Select>
+              <Input placeholder="Search clinics, services or locations..." className="md:max-w-md" value={searchTerm} onChange={event => setSearchTerm(event.target.value)} />
+              <Select value={country} onValueChange={setCountry}>
                 <SelectTrigger className="md:w-[200px]">
-                  <SelectValue placeholder="Select Country" />
+                  <SelectValue placeholder="All Countries" />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="all">All Countries</SelectItem>
                   <SelectItem value="rwanda">Rwanda</SelectItem>
                   <SelectItem value="kenya">Kenya</SelectItem>
                   <SelectItem value="uganda">Uganda</SelectItem>
@@ -167,7 +218,7 @@ export function HealthServices() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {clinics.map((clinic) => (
+              {filteredClinics.map((clinic) => (
                 <Card key={clinic.id}>
                   <CardHeader>
                     <img
@@ -207,7 +258,7 @@ export function HealthServices() {
                       ))}
                     </div>
                     <div className="flex gap-2">
-                      <Button className="flex-1" onClick={() => setSelectedClinic(clinic.name)}>
+                      <Button className="flex-1" onClick={() => { setSelectedClinic(clinic.name); setActiveTab("book") }}>
                         Book Appointment
                       </Button>
                       <Button variant="outline">
@@ -284,27 +335,27 @@ export function HealthServices() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="date">Preferred Date</Label>
-                    <Input type="date" id="date" />
+                    <Input type="date" id="date" value={date} onChange={event => setDate(event.target.value)} />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="time">Preferred Time</Label>
-                    <Input type="time" id="time" />
+                    <Input type="time" id="time" value={time} onChange={event => setTime(event.target.value)} />
                   </div>
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="reason">Reason for Visit</Label>
-                  <Textarea id="reason" placeholder="Describe your symptoms or reason for consultation..." rows={4} />
+                  <Textarea id="reason" placeholder="Describe your symptoms or reason for consultation..." rows={4} value={reason} onChange={event => setReason(event.target.value)} />
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="patient-name">Patient Name</Label>
-                  <Input id="patient-name" placeholder="Full name" />
+                  <Input id="patient-name" placeholder="Full name" value={patientName} onChange={event => setPatientName(event.target.value)} />
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="phone">Contact Phone</Label>
-                  <Input id="phone" type="tel" placeholder="+250 788 123 456" />
+                  <Input id="phone" type="tel" placeholder="+250 788 123 456" value={phone} onChange={event => setPhone(event.target.value)} />
                 </div>
 
                 <div className="bg-muted p-4 rounded-lg">
@@ -319,7 +370,7 @@ export function HealthServices() {
                   </div>
                 </div>
 
-                <Button className="w-full" size="lg">
+                <Button className="w-full" size="lg" onClick={confirmAppointment} disabled={!selectedClinic || !selectedDoctor || !date || !time || !patientName || !phone}>
                   <Calendar className="w-4 h-4 mr-2" />
                   Confirm Appointment
                 </Button>
@@ -359,15 +410,15 @@ export function HealthServices() {
           {/* My Appointments */}
           <TabsContent value="appointments" className="space-y-6">
             <div className="space-y-4">
-              {appointments.map((apt) => (
+              {[...appointments, ...myAppointments].map((apt) => (
                 <Card key={apt.id}>
                   <CardContent className="pt-6">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                       <div className="space-y-2">
                         <div className="flex items-center gap-2">
                           <h3 className="font-semibold text-lg">{apt.clinic}</h3>
-                          <Badge variant={apt.status === "upcoming" ? "default" : "secondary"}>
-                            {apt.status === "upcoming" ? "Upcoming" : "Completed"}
+                          <Badge variant={apt.paid ? "secondary" : apt.status === "upcoming" ? "default" : "secondary"}>
+                            {apt.paid ? "Paid / confirmed" : apt.status === "upcoming" ? "Upcoming" : "Completed"}
                           </Badge>
                         </div>
                         <p className="text-muted-foreground">
