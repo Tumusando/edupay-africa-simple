@@ -20,6 +20,10 @@ import {
   Heart,
   MessageSquare,
 } from "lucide-react"
+import { referenceUsdToPi } from "@/lib/pricing"
+
+const formatUsdPi = (usd: number) => `USD ${usd.toFixed(2)} · ${referenceUsdToPi(usd.toFixed(2))} Pi reference`
+const formatSchoolFee = (usd: number, period: string) => `${formatUsdPi(usd)} /${period}`
 
 const schools = [
   {
@@ -32,7 +36,7 @@ const schools = [
     subjects: ["Mathematics", "Physics", "Chemistry", "Biology", "English", "French", "ICT", "Business Studies"],
     rating: 4.8,
     students: 850,
-    fees: "π150/term",
+    fees: formatSchoolFee(150, "term"),
     description: "Premier international school offering Cambridge curriculum with state-of-the-art facilities",
     phone: "+250 788 123 456",
     email: "info@kis.rw",
@@ -52,7 +56,7 @@ const schools = [
     subjects: ["Web Development", "Blockchain", "Mobile Apps", "Networking", "Cybersecurity", "Database Management"],
     rating: 4.6,
     students: 1200,
-    fees: "π120/term",
+    fees: formatSchoolFee(120, "term"),
     description: "Leading technical institute specializing in coding and technology training",
     phone: "+254 712 345 678",
     email: "admissions@nti.ke",
@@ -72,7 +76,7 @@ const schools = [
     subjects: ["Physics", "Chemistry", "Biology", "Mathematics", "Computer Science", "Geography"],
     rating: 4.7,
     students: 600,
-    fees: "π100/term",
+    fees: formatSchoolFee(100, "term"),
     description: "Excellence in science education with fully equipped laboratories and experienced teachers",
     phone: "+256 772 123 456",
     email: "info@ksa.ug",
@@ -99,7 +103,7 @@ const schools = [
     ],
     rating: 4.5,
     students: 300,
-    fees: "π80/course",
+    fees: formatSchoolFee(80, "course"),
     description: "Professional driving instruction with modern vehicles and experienced instructors",
     phone: "+255 754 123 456",
     email: "info@dsds.tz",
@@ -126,7 +130,7 @@ const schools = [
     ],
     rating: 4.9,
     students: 2500,
-    fees: "π200/semester",
+    fees: formatSchoolFee(200, "semester"),
     description: "College of Science and Technology offering cutting-edge technology programs",
     phone: "+250 788 987 654",
     email: "cst@ur.ac.rw",
@@ -146,7 +150,7 @@ const schools = [
     subjects: ["Business Administration", "Accounting", "Finance", "Marketing", "Entrepreneurship", "Economics"],
     rating: 4.4,
     students: 1800,
-    fees: "π180/semester",
+    fees: formatSchoolFee(180, "semester"),
     description: "Leading business school in Southern Province with strong industry partnerships",
     phone: "+250 788 456 789",
     email: "admissions@bbs.rw",
@@ -379,7 +383,7 @@ export function SchoolDiscovery() {
                       </div>
                       <div className="text-right shrink-0">
                         <div className="text-2xl font-bold text-primary">{school.fees}</div>
-                        <div className="text-xs text-muted-foreground">Pay in Pi on GCV</div>
+                        <div className="text-xs text-muted-foreground">School fee reference; payment uses an issued invoice</div>
                       </div>
                     </div>
                   </CardHeader>
@@ -419,7 +423,7 @@ export function SchoolDiscovery() {
 
                       <div className="flex gap-2 flex-wrap">
                         <Button className="flex-1" size="sm">
-                          Apply Now (Pay with Pi)
+                          Request admission information
                         </Button>
                         <Button variant="outline" size="sm">
                           <MessageSquare className="w-4 h-4 mr-2" />
