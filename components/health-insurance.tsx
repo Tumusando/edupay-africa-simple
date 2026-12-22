@@ -82,7 +82,7 @@ const myClaims = [
     date: "2026-01-08",
     type: "Consultation",
     provider: "Kigali Medical Center",
-    amount: "50 Pi",
+    amountUsd: 50,
     status: "Approved",
   },
   {
@@ -90,10 +90,10 @@ const myClaims = [
     date: "2026-01-05",
     type: "Lab Tests",
     provider: "Nairobi Diagnostics",
-    amount: "80 Pi",
+    amountUsd: 80,
     status: "Processing",
   },
-  { id: 3, date: "2025-12-28", type: "Medication", provider: "Pharmacy Plus", amount: "30 Pi", status: "Approved" },
+  { id: 3, date: "2025-12-28", type: "Medication", provider: "Pharmacy Plus", amountUsd: 30, status: "Approved" },
 ]
 
 export function HealthInsurance() {
@@ -131,7 +131,7 @@ export function HealthInsurance() {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-5 max-w-2xl">
+          <TabsList className="grid w-full grid-cols-2 gap-1 md:grid-cols-5 max-w-2xl">
             <TabsTrigger value="plans">Plans</TabsTrigger>
             <TabsTrigger value="enroll">Enroll</TabsTrigger>
             <TabsTrigger value="claims">Claims</TabsTrigger>
@@ -325,7 +325,7 @@ export function HealthInsurance() {
                           </div>
                           <div className="flex items-center justify-between text-sm">
                             <span className="text-muted-foreground">{claim.date}</span>
-                            <span className="font-medium text-primary">{claim.amount}</span>
+                            <span className="text-right font-medium text-primary">USD {claim.amountUsd.toFixed(2)}<span className="block text-xs font-normal text-muted-foreground">{referenceUsdToPi(claim.amountUsd.toFixed(2))} Pi GCV reference</span></span>
                           </div>
                         </CardContent>
                       </Card>
@@ -368,8 +368,8 @@ export function HealthInsurance() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="claimAmount">Amount Paid (Pi) *</Label>
-                    <Input id="claimAmount" type="number" placeholder="0.00" />
+                    <Label htmlFor="claimAmount">Amount Paid (USD) *</Label>
+                    <Input id="claimAmount" type="text" inputMode="decimal" placeholder="0.00" />
                   </div>
 
                   <div className="space-y-2">
@@ -410,11 +410,13 @@ export function HealthInsurance() {
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <p className="text-sm opacity-90">Coverage</p>
-                      <p className="text-xl font-bold">150,000 Pi</p>
+                      <p className="text-xl font-bold">USD 150,000</p>
+                      <p className="text-xs opacity-90">{referenceUsdToPi("150000")} Pi GCV reference</p>
                     </div>
                     <div>
                       <p className="text-sm opacity-90">Monthly Premium</p>
-                      <p className="text-xl font-bold">30 Pi</p>
+                      <p className="text-xl font-bold">USD 30/month</p>
+                      <p className="text-xs opacity-90">{referenceUsdToPi("30")} Pi GCV reference/month</p>
                     </div>
                     <div>
                       <p className="text-sm opacity-90">Valid Until</p>
@@ -433,13 +435,13 @@ export function HealthInsurance() {
                     <div className="bg-muted/50 p-4 rounded-lg space-y-2">
                       <div className="flex justify-between items-center">
                         <span className="text-sm">Used</span>
-                        <span className="font-medium">12,450 Pi</span>
+                        <span className="text-right font-medium">USD 12,450<span className="block text-xs font-normal text-muted-foreground">{referenceUsdToPi("12450")} Pi reference</span></span>
                       </div>
                       <div className="w-full bg-muted rounded-full h-2">
                         <div className="bg-primary h-2 rounded-full" style={{ width: "8.3%" }} />
                       </div>
                       <div className="flex justify-between items-center text-xs text-muted-foreground">
-                        <span>Remaining: 137,550 Pi</span>
+                        <span>Remaining: USD 137,550 · {referenceUsdToPi("137550")} Pi reference</span>
                         <span>8.3% used</span>
                       </div>
                     </div>
@@ -491,7 +493,7 @@ export function HealthInsurance() {
                   <div className="text-sm">
                     <p className="font-medium mb-1">Family Coverage Available</p>
                     <p className="text-muted-foreground">
-                      Add up to 5 family members under the Family Coverage Plan (80 Pi/month). Each dependent receives
+                    Add up to 5 family members under the Family Coverage Plan (USD 80/month · {referenceUsdToPi("80")} Pi GCV reference). Each dependent receives
                       full coverage benefits.
                     </p>
                   </div>
