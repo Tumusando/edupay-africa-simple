@@ -24,6 +24,10 @@ import {
   Calendar,
   MessageSquare,
 } from "lucide-react"
+import { referenceUsdToPi } from "@/lib/pricing"
+
+const formatUsdPi = (usd: number) => `USD ${usd.toFixed(2)} · ${referenceUsdToPi(usd.toFixed(2))} Pi reference`
+const formatSalary = (min: number, max: number) => `${formatUsdPi(min)}–${formatUsdPi(max)}/month`
 
 const jobs = [
   {
@@ -32,7 +36,7 @@ const jobs = [
     school: "Kigali International School",
     location: "Kigali, Rwanda",
     type: "Full-time",
-    salary: "π120-180/month",
+    salary: formatSalary(120, 180),
     category: "Teaching",
     level: "Secondary",
     subjects: ["Mathematics", "Physics"],
@@ -46,7 +50,7 @@ const jobs = [
     school: "Green Valley Primary School",
     location: "Nairobi, Kenya",
     type: "Full-time",
-    salary: "π250-350/month",
+    salary: formatSalary(250, 350),
     category: "Administration",
     level: "Primary",
     subjects: ["Leadership", "Management"],
@@ -60,7 +64,7 @@ const jobs = [
     school: "Kampala Academy",
     location: "Kampala, Uganda",
     type: "Full-time",
-    salary: "π100-150/month",
+    salary: formatSalary(100, 150),
     category: "Teaching",
     level: "Secondary",
     subjects: ["English", "Literature"],
@@ -74,7 +78,7 @@ const jobs = [
     school: "Dar es Salaam Technical Institute",
     location: "Dar es Salaam, Tanzania",
     type: "Full-time",
-    salary: "π150-200/month",
+    salary: formatSalary(150, 200),
     category: "Administration",
     level: "TVET",
     subjects: ["Computer Science", "IT"],
@@ -88,7 +92,7 @@ const jobs = [
     school: "Bujumbura Secondary School",
     location: "Bujumbura, Burundi",
     type: "Full-time",
-    salary: "π110-160/month",
+    salary: formatSalary(110, 160),
     category: "Teaching",
     level: "Secondary",
     subjects: ["Biology", "Chemistry"],
@@ -102,7 +106,7 @@ const jobs = [
     school: "East Africa Driving Academy",
     location: "Kigali, Rwanda",
     type: "Part-time",
-    salary: "π80-120/month",
+    salary: formatSalary(80, 120),
     category: "Vocational Training",
     level: "Driving School",
     subjects: ["Driving", "Road Safety"],
@@ -155,7 +159,7 @@ export function JobBoard() {
           <h1 className="text-3xl md:text-4xl font-bold mb-2">Job Board & Recruitment</h1>
           <p className="text-muted-foreground text-lg">Connect educators with schools across East Africa</p>
           <Badge variant="secondary" className="mt-2">
-            Job postings paid in Pi on GCV
+            Job posting fees shown in USD with a Pi reference
           </Badge>
         </div>
 
@@ -304,7 +308,7 @@ export function JobBoard() {
                             </Button>
                             <Textarea placeholder="Write a brief cover letter..." rows={3} />
                             <Button className="w-full" size="sm">
-                              Submit Application (Pay π5 processing fee)
+                              Submit Application ({formatUsdPi(5)} processing fee)
                             </Button>
                           </div>
                         </div>
@@ -430,8 +434,8 @@ export function JobBoard() {
                   <Input id="location" placeholder="City, Country" />
                 </div>
                 <div>
-                  <Label htmlFor="salary">Salary Range (in Pi) *</Label>
-                  <Input id="salary" placeholder="e.g., π100-150/month" />
+                  <Label htmlFor="salary">Salary Range (USD) *</Label>
+                  <Input id="salary" placeholder="e.g., USD 100-150/month" />
                 </div>
               </div>
               <div>
@@ -453,9 +457,9 @@ export function JobBoard() {
                 </p>
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-sm">30-day job posting</span>
-                  <span className="font-bold">π20</span>
+                          <span className="font-bold">USD 20.00 · 0.0000637 Pi reference</span>
                 </div>
-                <Button className="w-full">Post Job & Pay π20 on GCV</Button>
+                <Button className="w-full">Post Job & Pay {formatUsdPi(20)}</Button>
               </div>
             </CardContent>
           </Card>
