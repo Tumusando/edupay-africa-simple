@@ -108,6 +108,12 @@ export function FoodSupplies() {
   const addToCart = (productId: string) => {
     setCart([...cart, productId])
   }
+  const removeFromCart = (productId: string) => setCart(current => current.filter(id => id !== productId))
+  const cancelOrder = () => {
+    setCart([])
+    try { sessionStorage.removeItem("edupay-suppliers-context") } catch { /* Optional UI context only. */ }
+    setActiveTab("browse")
+  }
   const checkoutCart = () => {
     const items = popularProducts.filter(product => cart.includes(product.id))
     try {
@@ -334,6 +340,7 @@ export function FoodSupplies() {
                             <p className="font-bold text-primary">USD {product.priceUsd.toFixed(2)}</p>
                             <p className="text-xs text-muted-foreground">{referenceUsdToPi(product.priceUsd.toFixed(2))} Pi reference</p>
                             <p className="text-sm text-muted-foreground">{product.unit}</p>
+                            <Button variant="ghost" size="sm" className="mt-2" onClick={() => removeFromCart(productId)}>Remove</Button>
                           </div>
                         </div>
                       ) : null
@@ -351,10 +358,13 @@ export function FoodSupplies() {
                           <span className="block text-sm font-normal text-muted-foreground">{referenceUsdToPi(cart.reduce((total, id) => total + (popularProducts.find((p) => p.id === id)?.priceUsd ?? 0), 0).toFixed(2))} Pi community reference</span>
                         </span>
                       </div>
+                      <div className="grid gap-2 sm:grid-cols-2">
                       <Button className="w-full" size="lg" onClick={checkoutCart}>
                         <TrendingUp className="w-4 h-4 mr-2" />
                         Continue to Pi test checkout
                       </Button>
+                      <Button className="w-full" size="lg" variant="outline" onClick={cancelOrder}>Cancel order</Button>
+                      </div>
                     </div>
                   </div>
                 )}
