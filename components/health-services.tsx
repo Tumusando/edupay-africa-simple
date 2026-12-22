@@ -117,6 +117,22 @@ const doctors = [
   },
 ]
 
+type HealthAppointment = {
+  id: string | number
+  clinic: string
+  doctor: string
+  specialty?: string
+  date: string
+  time: string
+  status: string
+  type: string
+  paid?: boolean
+  paymentId?: string
+  reason?: string
+  patientName?: string
+  phone?: string
+}
+
 export function HealthServices() {
   const [selectedClinic, setSelectedClinic] = useState("")
   const [selectedDoctor, setSelectedDoctor] = useState("")
@@ -129,7 +145,7 @@ export function HealthServices() {
   const [reason, setReason] = useState("")
   const [patientName, setPatientName] = useState("")
   const [phone, setPhone] = useState("")
-  const [myAppointments, setMyAppointments] = useState<Array<Record<string, string | boolean>>>([])
+  const [myAppointments, setMyAppointments] = useState<HealthAppointment[]>([])
 
   useEffect(() => {
     try {
@@ -411,7 +427,7 @@ export function HealthServices() {
           {/* My Appointments */}
           <TabsContent value="appointments" className="space-y-6">
             <div className="space-y-4">
-              {[...appointments, ...myAppointments].map((apt) => (
+              {([...appointments, ...myAppointments] as HealthAppointment[]).map((apt) => (
                 <Card key={apt.id}>
                   <CardContent className="pt-6">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
