@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState, type FormEvent } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -72,6 +72,7 @@ const myApplications = [
 
 export function CrossBorderServices() {
   const [activeTab, setActiveTab] = useState("visa")
+  const [applications, setApplications] = useState(myApplications)
   const gcv = (usd: number) => `USD ${usd.toFixed(2)} · ${referenceUsdToPi(usd.toFixed(2))} Pi GCV reference`
 
   const selectService = (name: string, usd: number) => {
@@ -81,6 +82,27 @@ export function CrossBorderServices() {
       window.dispatchEvent(new CustomEvent("edupay-service-context-updated", { detail: { serviceId: "cross-border", context: { ...context, routeName: name, school: "Travel documentation support", country: "Testnet request", price: gcv(usd) } } }))
     } catch { /* Optional service context only. */ }
     document.getElementById("pi-service-checkout")?.scrollIntoView({ behavior: "smooth", block: "center" })
+  }
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("edupay-cross-border-applications")
+      if (saved) setApplications([...myApplications, ...JSON.parse(saved)])
+    } catch { /* Optional local application history only. */ }
+  }, [])
+
+  const submitVisaApplication = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget)
+    const visa = visaTypes.find(item => item.id === data.get("visaType")) || visaTypes[0]
+    const application = { id: `APP-${Date.now()}`, type: visa.name, country: String(data.get("destination") || "Not selected"), status: "submitted", submittedDate: new Date().toISOString().slice(0, 10), processDate: "Pending review" }
+    setApplications(current => {
+      const custom = [...current.filter(item => !myApplications.some(base => base.id === item.id)), application]
+      try { localStorage.setItem("edupay-cross-border-applications", JSON.stringify(custom)) } catch { /* Optional local application history only. */ }
+      return [...myApplications, ...custom]
+    })
+    selectService(visa.name, visa.priceUsd)
+    setActiveTab("my-apps")
   }
 
   return (
@@ -158,13 +180,13 @@ export function CrossBorderServices() {
                 </div>
 
                 {/* Visa Application Form */}
-                <div className="bg-muted/50 rounded-lg p-6 space-y-4">
+                <form onSubmit={submitVisaApplication} className="bg-muted/50 rounded-lg p-6 space-y-4">
                   <h3 className="font-semibold mb-4">Quick Visa Application</h3>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="visa-type">Visa Type</Label>
-                      <Select>
+                        <Select name="visaType">
                         <SelectTrigger id="visa-type">
                           <SelectValue placeholder="Select visa type" />
                         </SelectTrigger>
@@ -180,7 +202,7 @@ export function CrossBorderServices() {
 
                     <div className="space-y-2">
                       <Label htmlFor="destination">Destination Country</Label>
-                      <Select>
+                        <Select name="destination">
                         <SelectTrigger id="destination">
                           <SelectValue placeholder="Select country" />
                         </SelectTrigger>
@@ -235,8 +257,8 @@ export function CrossBorderServices() {
                     <Textarea id="additional-info" placeholder="Any additional details..." rows={3} />
                   </div>
 
-                  <Button className="w-full">Submit Visa Application</Button>
-                </div>
+                  <Button type="submit" className="w-full">Submit Visa Application</Button>
+                </form>
 
                 {/* Visa Benefits */}
                 <Card className="bg-primary/5 border-primary/20">
@@ -540,7 +562,7 @@ export function CrossBorderServices() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {myApplications.map((app) => (
+                {applications.map((app) => (
                   <Card key={app.id} className="border-2">
                     <CardContent className="pt-6">
                       <div className="flex items-start justify-between mb-3">
@@ -573,7 +595,7 @@ export function CrossBorderServices() {
                   </Card>
                 ))}
 
-                {myApplications.length === 0 && (
+                {applications.length === 0 && (
                   <div className="text-center py-8 text-muted-foreground">
                     <AlertCircle className="w-12 h-12 mx-auto mb-3 opacity-50" />
                     <p>No applications yet</p>
