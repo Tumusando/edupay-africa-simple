@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Utensils, ShoppingCart, Package, Search, Star, MapPin, Clock, CheckCircle2, TrendingUp } from "lucide-react"
+import { referenceUsdToPi } from "@/lib/pricing"
 
 const suppliers = [
   {
@@ -65,7 +66,7 @@ const popularProducts = [
     id: "1",
     name: "Student Lunch Package",
     supplier: "Rwanda Fresh Foods Ltd",
-    price: "2.5 Pi",
+    priceUsd: 2.5,
     unit: "per meal",
     image: "/placeholder.svg?height=200&width=200",
     inStock: true,
@@ -74,7 +75,7 @@ const popularProducts = [
     id: "2",
     name: "Breakfast Set (30 meals)",
     supplier: "East Africa Catering",
-    price: "65 Pi",
+    priceUsd: 65,
     unit: "per set",
     image: "/placeholder.svg?height=200&width=200",
     inStock: true,
@@ -83,7 +84,7 @@ const popularProducts = [
     id: "3",
     name: "Stationery Bundle",
     supplier: "School Supplies Hub",
-    price: "45 Pi",
+    priceUsd: 45,
     unit: "per bundle",
     image: "/placeholder.svg?height=200&width=200",
     inStock: true,
@@ -92,7 +93,7 @@ const popularProducts = [
     id: "4",
     name: "Weekly Meal Plan (100 students)",
     supplier: "Healthy Meals Initiative",
-    price: "1200 Pi",
+    priceUsd: 1200,
     unit: "per week",
     image: "/placeholder.svg?height=200&width=200",
     inStock: true,
@@ -113,7 +114,8 @@ export function FoodSupplies() {
       sessionStorage.setItem("edupay-suppliers-context", JSON.stringify({
         orderName: items.map(item => item.name).join(", "),
         supplier: [...new Set(items.map(item => item.supplier))].join(", "),
-        total: items.reduce((total, item) => total + Number.parseFloat(item.price), 0).toFixed(1) + " Pi",
+        totalUsd: items.reduce((total, item) => total + item.priceUsd, 0).toFixed(2),
+        totalPi: referenceUsdToPi(items.reduce((total, item) => total + item.priceUsd, 0).toFixed(2)),
       }))
     } catch { /* Optional UI context only. */ }
     document.getElementById("pi-service-checkout")?.scrollIntoView({ behavior: "smooth", block: "center" })
@@ -189,8 +191,8 @@ export function FoodSupplies() {
                       <h3 className="font-semibold mb-1 line-clamp-2">{product.name}</h3>
                       <p className="text-sm text-muted-foreground mb-2">{product.supplier}</p>
                       <div className="flex items-baseline gap-1 mb-3">
-                        <span className="text-xl font-bold text-primary">{product.price}</span>
-                        <span className="text-sm text-muted-foreground">{product.unit}</span>
+                        <span className="text-xl font-bold text-primary">USD {product.priceUsd.toFixed(2)}</span>
+                        <span className="text-sm text-muted-foreground">{product.unit} · {referenceUsdToPi(product.priceUsd.toFixed(2))} Pi reference</span>
                       </div>
                       {product.inStock ? (
                         <Button
@@ -329,7 +331,8 @@ export function FoodSupplies() {
                             <p className="text-sm text-muted-foreground">{product.supplier}</p>
                           </div>
                           <div className="text-right">
-                            <p className="font-bold text-primary">{product.price}</p>
+                            <p className="font-bold text-primary">USD {product.priceUsd.toFixed(2)}</p>
+                            <p className="text-xs text-muted-foreground">{referenceUsdToPi(product.priceUsd.toFixed(2))} Pi reference</p>
                             <p className="text-sm text-muted-foreground">{product.unit}</p>
                           </div>
                         </div>
@@ -338,14 +341,14 @@ export function FoodSupplies() {
                     <div className="border-t pt-4">
                       <div className="flex justify-between items-center mb-4">
                         <span className="font-semibold">Total:</span>
-                        <span className="text-2xl font-bold text-primary">
+                        <span className="text-right text-2xl font-bold text-primary">
                           {cart
                             .reduce((total, id) => {
                               const product = popularProducts.find((p) => p.id === id)
-                              return total + (product ? Number.parseFloat(product.price) : 0)
+                              return total + (product ? product.priceUsd : 0)
                             }, 0)
-                            .toFixed(1)}{" "}
-                          Pi
+                            .toFixed(2)} USD
+                          <span className="block text-sm font-normal text-muted-foreground">{referenceUsdToPi(cart.reduce((total, id) => total + (popularProducts.find((p) => p.id === id)?.priceUsd ?? 0), 0).toFixed(2))} Pi community reference</span>
                         </span>
                       </div>
                       <Button className="w-full" size="lg" onClick={checkoutCart}>

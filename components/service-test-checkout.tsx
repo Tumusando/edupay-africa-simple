@@ -13,7 +13,7 @@ export function ServiceTestCheckout({ serviceId }: { serviceId: string }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [paymentId, setPaymentId] = useState<string | null>(null);
-  const [context, setContext] = useState<{ routeName?: string; school?: string; country?: string; price?: string; orderName?: string; supplier?: string; total?: string } | null>(null);
+  const [context, setContext] = useState<{ routeName?: string; school?: string; country?: string; price?: string; orderName?: string; supplier?: string; totalUsd?: string; totalPi?: string } | null>(null);
 
   useEffect(() => {
     initializePi().then(() => setReady(true)).catch(error => setMessage(error instanceof Error ? error.message : "Pi SDK is unavailable"));
@@ -58,7 +58,8 @@ export function ServiceTestCheckout({ serviceId }: { serviceId: string }) {
     <h2 className="text-xl font-semibold">Test this service with Pi</h2>
     <p className="mt-2 text-sm text-muted-foreground">{service.description}. Sandbox/Testnet test amount: {service.piAmount} Pi. This records a test receipt; fulfilment is not a production order yet.</p>
     {context && <div className="mt-4 rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm"><strong>{context.routeName}</strong><p className="mt-1 text-muted-foreground">{context.school} · {context.country} · {context.price}</p></div>}
-    {context && <div className="mt-4 rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm"><strong>{context.orderName}</strong><p className="mt-1 text-muted-foreground">Supplier: {context.supplier} · Cart total: {context.total}</p></div>}
+    {context && <div className="mt-4 rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm"><strong>{context.orderName}</strong><p className="mt-1 text-muted-foreground">Supplier: {context.supplier} · Cart total: USD {context.totalUsd} · {context.totalPi} Pi reference</p></div>}
+    <p className="mt-4 rounded-lg border border-amber-500/40 bg-amber-50 p-3 text-xs text-amber-950">Pi checkout amount: {service.piAmount} Pi Sandbox test amount. Product prices above are community-reference estimates and are not an order settlement yet.</p>
     {message && <p role="alert" className="mt-4 rounded-md bg-muted p-3 text-sm">{message}</p>}
     {paymentId && <p className="mt-3 break-all text-xs text-muted-foreground">Payment ID: {paymentId}</p>}
     {!auth ? <button className="mt-4 rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-60" disabled={!ready || busy} onClick={connect}>{busy ? "Connecting…" : ready ? "Connect Pi to test payment" : "Preparing Pi…"}</button>
