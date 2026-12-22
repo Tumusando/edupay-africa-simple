@@ -147,14 +147,14 @@ const services = [
   {
     id: "learning",
     icon: GraduationCap,
-    title: "Online Learning Platform",
-    shortDesc: "Complete e-learning for all subjects and levels",
+    title: "Online Courses",
+    shortDesc: "Browse and unlock verified online courses",
     paymentNote: "Courses paid in Pi on GCV",
     features: [
       { icon: BookOpen, text: "Live & recorded classes" },
-      { icon: Video, text: "Video lessons for all subjects" },
-      { icon: FileText, text: "Assignments & assessments" },
-      { icon: Trophy, text: "Certificates & progress tracking" },
+      { icon: Video, text: "Course lessons and outlines" },
+      { icon: FileText, text: "Pi payment receipts" },
+      { icon: Trophy, text: "Course access after payment" },
     ],
   },
   {
