@@ -23,7 +23,9 @@ import {
   Stethoscope,
   Activity,
   Users,
+  ArrowLeft,
 } from "lucide-react"
+import { referenceUsdToPi } from "@/lib/pricing"
 
 const clinics = [
   {
@@ -95,7 +97,7 @@ const doctors = [
     experience: "12 years",
     rating: 4.9,
     availability: "Mon-Fri",
-    consultationFee: "USD 5.00 reference",
+    consultationFeeUsd: 5,
   },
   {
     id: 2,
@@ -104,7 +106,7 @@ const doctors = [
     experience: "8 years",
     rating: 4.7,
     availability: "Tue-Sat",
-    consultationFee: "USD 7.00 reference",
+    consultationFeeUsd: 7,
   },
   {
     id: 3,
@@ -113,7 +115,7 @@ const doctors = [
     experience: "10 years",
     rating: 4.8,
     availability: "Mon-Sat",
-    consultationFee: "USD 6.00 reference",
+    consultationFeeUsd: 6,
   },
 ]
 
@@ -182,7 +184,7 @@ export function HealthServices() {
       localStorage.setItem("edupay-health-appointments", JSON.stringify(next))
       const doctor = doctors.find(item => item.name === selectedDoctor)
       sessionStorage.setItem("edupay-health-context", JSON.stringify({ orderId: id, orderName: `${selectedDoctor} consultation`, supplier: selectedClinic, totalUsd: "3.14", totalPi: "0.01 Pi Sandbox test amount" }))
-      window.dispatchEvent(new CustomEvent("edupay-service-context-updated", { detail: { serviceId: "health", context: { orderId: id, routeName: `${selectedDoctor} consultation`, school: selectedClinic, country: `${date} at ${time}`, price: `${doctor?.consultationFee || "Testnet fee"} · Sandbox test payment` } } }))
+      window.dispatchEvent(new CustomEvent("edupay-service-context-updated", { detail: { serviceId: "health", context: { orderId: id, routeName: `${selectedDoctor} consultation`, school: selectedClinic, country: `${date} at ${time}`, price: doctor ? `USD ${doctor.consultationFeeUsd.toFixed(2)} · ${referenceUsdToPi(doctor.consultationFeeUsd.toFixed(2))} Pi GCV reference · 0.01 Pi Sandbox payment` : "0.01 Pi Sandbox payment" } } }))
     } catch { /* Optional appointment context only. */ }
     setActiveTab("appointments")
     document.getElementById("pi-service-checkout")?.scrollIntoView({ behavior: "smooth", block: "center" })
@@ -193,6 +195,7 @@ export function HealthServices() {
       {/* Header */}
       <div className="bg-primary text-primary-foreground py-8 md:py-12">
         <div className="container mx-auto px-4">
+          <div className="mb-4"><a href="/" className="inline-flex items-center gap-2 rounded-md border border-primary-foreground/40 px-3 py-2 text-sm hover:bg-primary-foreground/10"><ArrowLeft className="h-4 w-4" />Back to EduPay Africa</a></div>
           <div className="flex items-center gap-3 mb-3">
             <div className="w-12 h-12 bg-primary-foreground/20 rounded-lg flex items-center justify-center">
               <HeartPulse className="w-6 h-6" />
@@ -342,7 +345,7 @@ export function HealthServices() {
                     <SelectContent>
                       {doctors.map((doctor) => (
                         <SelectItem key={doctor.id} value={doctor.name}>
-                          {doctor.name} - {doctor.specialty} ({doctor.consultationFee})
+                          {doctor.name} - {doctor.specialty} (USD {doctor.consultationFeeUsd.toFixed(2)} · {referenceUsdToPi(doctor.consultationFeeUsd.toFixed(2))} Pi GCV reference)
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -414,7 +417,8 @@ export function HealthServices() {
                       </div>
                       <div className="text-center space-y-1">
                         <p className="text-sm text-muted-foreground">{doctor.experience} experience</p>
-                        <p className="text-sm font-semibold text-primary">{doctor.consultationFee}</p>
+                        <p className="text-sm font-semibold text-primary">USD {doctor.consultationFeeUsd.toFixed(2)}</p>
+                        <p className="text-xs text-muted-foreground">{referenceUsdToPi(doctor.consultationFeeUsd.toFixed(2))} Pi GCV reference</p>
                         <p className="text-xs text-muted-foreground">{doctor.availability}</p>
                       </div>
                     </CardContent>
