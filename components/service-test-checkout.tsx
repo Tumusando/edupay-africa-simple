@@ -13,6 +13,7 @@ export function ServiceTestCheckout({ serviceId }: { serviceId: string }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [paymentId, setPaymentId] = useState<string | null>(null);
+  const [completed, setCompleted] = useState(false);
   const [context, setContext] = useState<{ orderId?: string; routeName?: string; school?: string; country?: string; price?: string; orderName?: string; supplier?: string; totalUsd?: string; totalPi?: string } | null>(null);
 
   useEffect(() => {
@@ -21,12 +22,20 @@ export function ServiceTestCheckout({ serviceId }: { serviceId: string }) {
       const saved = sessionStorage.getItem("edupay-" + serviceId + "-context");
       if (saved) setContext(JSON.parse(saved));
     } catch { /* Optional service context only. */ }
+    const onPaymentComplete = (event: Event) => {
+      const detail = (event as CustomEvent<{ serviceId?: string }>).detail;
+      if (detail.serviceId === serviceId) setCompleted(true);
+    };
     const onContextUpdated = (event: Event) => {
       const detail = (event as CustomEvent<{ serviceId?: string; context?: typeof context }>).detail;
-      if (detail.serviceId === serviceId && detail.context) setContext(detail.context);
+      if (detail.serviceId === serviceId && detail.context) { setContext(detail.context); setCompleted(false); }
     };
+    window.addEventListener("edupay-service-payment-complete", onPaymentComplete);
     window.addEventListener("edupay-service-context-updated", onContextUpdated);
-    return () => window.removeEventListener("edupay-service-context-updated", onContextUpdated);
+    return () => {
+      window.removeEventListener("edupay-service-payment-complete", onPaymentComplete);
+      window.removeEventListener("edupay-service-context-updated", onContextUpdated);
+    };
   }, [serviceId]);
   if (!service) return null;
 
@@ -74,7 +83,9 @@ export function ServiceTestCheckout({ serviceId }: { serviceId: string }) {
     <p className="mt-4 rounded-lg border border-amber-500/40 bg-amber-50 p-3 text-xs text-amber-950">Pi checkout amount: {service.piAmount} Pi Sandbox test amount. Product prices above are community-reference estimates and are not an order settlement yet.</p>
     {message && <p role="alert" className="mt-4 rounded-md bg-muted p-3 text-sm">{message}</p>}
     {paymentId && <p className="mt-3 break-all text-xs text-muted-foreground">Payment ID: {paymentId}</p>}
-    {!auth ? <button className="mt-4 rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-60" disabled={!ready || busy} onClick={connect}>{busy ? "Connecting…" : ready ? "Connect Pi to test payment" : "Preparing Pi…"}</button>
+    {completed ? <p className="mt-4 rounded-md border border-green-600/30 bg-green-50 p-3 text-sm text-green-900">Payment confirmed. This booking/order is closed and cannot be paid again. Check your service history for the receipt.</p>
+      : ["accommodation", "suppliers"].includes(serviceId) && !context ? <p className="mt-4 rounded-md border bg-muted p-3 text-sm">Choose an accommodation or create an order first. The Pi payment button will appear for that selected item only.</p>
+      : !auth ? <button className="mt-4 rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-60" disabled={!ready || busy} onClick={connect}>{busy ? "Connecting…" : ready ? "Connect Pi to test payment" : "Preparing Pi…"}</button>
       : <button className="mt-4 rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-60" disabled={busy} onClick={pay}>{busy ? "Waiting for Pi…" : "Pay test amount with Pi"}</button>}
   </section>;
 }

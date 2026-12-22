@@ -103,8 +103,8 @@ export function Accommodation() {
   const [selectedType, setSelectedType] = useState("all")
   const [activeTab, setActiveTab] = useState("browse")
   const [selectedAccommodation, setSelectedAccommodation] = useState<(typeof accommodations)[number] | null>(null)
-  const [months, setMonths] = useState(1)
-  const [occupants, setOccupants] = useState(1)
+  const [months, setMonths] = useState<number | "">(1)
+  const [occupants, setOccupants] = useState<number | "">(1)
   const [bookings, setBookings] = useState<Array<{ id: string; name: string; location: string; totalUsd: string; totalPi: string; status: "pending" | "completed"; paymentId?: string }>>([])
 
   useEffect(() => {
@@ -128,8 +128,8 @@ export function Accommodation() {
   }, [])
 
   const bookAccommodation = (accommodation: (typeof accommodations)[number]) => {
-    const safeMonths = Math.max(1, Math.min(12, months))
-    const safeOccupants = Math.max(1, Math.min(10, occupants))
+    const safeMonths = typeof months === "number" && months > 0 ? Math.min(12, months) : 1
+    const safeOccupants = typeof occupants === "number" && occupants > 0 ? Math.min(10, occupants) : 1
     const totalUsd = (accommodation.priceUsd * safeMonths * safeOccupants).toFixed(2)
     const booking = {
       id: `stay-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -239,8 +239,8 @@ export function Accommodation() {
                   </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t pt-4">
-                  <div className="space-y-2"><Label htmlFor="stay-months">Number of months</Label><Input id="stay-months" type="number" min={1} max={12} value={months} onChange={event => setMonths(Math.max(1, Math.min(12, Number(event.target.value) || 1)))} /></div>
-                  <div className="space-y-2"><Label htmlFor="stay-occupants">Number of students/occupants</Label><Input id="stay-occupants" type="number" min={1} max={10} value={occupants} onChange={event => setOccupants(Math.max(1, Math.min(10, Number(event.target.value) || 1)))} /></div>
+                  <div className="space-y-2"><Label htmlFor="stay-months">Number of months</Label><Input id="stay-months" type="number" min={1} max={12} value={months} onChange={event => { const value = event.target.value; setMonths(value === "" ? "" : Math.min(12, Math.max(0, Number(value) || 0))) }} /></div>
+                  <div className="space-y-2"><Label htmlFor="stay-occupants">Number of students/occupants</Label><Input id="stay-occupants" type="number" min={1} max={10} value={occupants} onChange={event => { const value = event.target.value; setOccupants(value === "" ? "" : Math.min(10, Math.max(0, Number(value) || 0))) }} /></div>
                 </div>
                 <p className="text-xs text-muted-foreground">Hitamo amezi n’umubare w’abazaba muri accommodation mbere yo gukanda Book Now. Total ihita ibarwa kuri listing wahisemo.</p>
               </CardContent>
@@ -248,7 +248,7 @@ export function Accommodation() {
 
             {selectedAccommodation && <Card className="border-primary/30 bg-primary/5">
               <CardContent className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
-                <div><p className="font-semibold">Selected: {selectedAccommodation.name}</p><p className="text-sm text-muted-foreground">{months} month(s) · {occupants} occupant(s) · Total: USD {(selectedAccommodation.priceUsd * months * occupants).toFixed(2)}</p></div>
+                <div><p className="font-semibold">Selected: {selectedAccommodation.name}</p><p className="text-sm text-muted-foreground">{months || "—"} month(s) · {occupants || "—"} occupant(s) · Total: USD {(selectedAccommodation.priceUsd * (typeof months === "number" && months > 0 ? months : 1) * (typeof occupants === "number" && occupants > 0 ? occupants : 1)).toFixed(2)}</p></div>
                 <Badge variant="secondary">Booking ready for Pi checkout</Badge>
               </CardContent>
             </Card>}
@@ -339,6 +339,13 @@ export function Accommodation() {
           </TabsContent>
 
           <TabsContent value="post-listing" className="space-y-4">
+            <Card className="border-primary/30 bg-primary/5">
+              <CardContent className="p-5">
+                <h2 className="font-semibold">What is Post Listing for?</h2>
+                <p className="mt-2 text-sm text-muted-foreground">This is for hostel owners, landlords, schools and accommodation partners. They can publish available rooms or apartments with location, monthly price, capacity, distance and amenities. Students and teachers can then compare verified options, choose where to stay and request a booking through EduPay.</p>
+                <p className="mt-2 text-xs text-muted-foreground">Every listing should contain correct information. EduPay reviews listings before making them visible to users.</p>
+              </CardContent>
+            </Card>
             <Card>
               <CardHeader>
                 <CardTitle>Post Accommodation Listing</CardTitle>
