@@ -66,6 +66,7 @@ const popularProducts = [
     id: "1",
     name: "Student Lunch Package",
     supplier: "Rwanda Fresh Foods Ltd",
+    supplierId: "1",
     priceUsd: 2.5,
     unit: "per meal",
     image: "/placeholder.svg?height=200&width=200",
@@ -75,6 +76,7 @@ const popularProducts = [
     id: "2",
     name: "Breakfast Set (30 meals)",
     supplier: "East Africa Catering",
+    supplierId: "2",
     priceUsd: 65,
     unit: "per set",
     image: "/placeholder.svg?height=200&width=200",
@@ -84,6 +86,7 @@ const popularProducts = [
     id: "3",
     name: "Stationery Bundle",
     supplier: "School Supplies Hub",
+    supplierId: "3",
     priceUsd: 45,
     unit: "per bundle",
     image: "/placeholder.svg?height=200&width=200",
@@ -93,6 +96,7 @@ const popularProducts = [
     id: "4",
     name: "Weekly Meal Plan (100 students)",
     supplier: "Healthy Meals Initiative",
+    supplierId: "4",
     priceUsd: 1200,
     unit: "per week",
     image: "/placeholder.svg?height=200&width=200",
@@ -100,47 +104,124 @@ const popularProducts = [
   },
 ]
 
+type FoodOrder = {
+  id: string
+  productIds: string[]
+  itemNames: string[]
+  supplier: string
+  totalUsd: string
+  totalPi: string
+  status: "open" | "completed" | "cancelled"
+  paymentId?: string
+}
+
 export function FoodSupplies() {
   const [activeTab, setActiveTab] = useState("browse")
   const [cart, setCart] = useState<string[]>([])
+  const [quantities, setQuantities] = useState<Record<string, number>>({})
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedSupplier, setSelectedSupplier] = useState<string | null>(null)
-  const [receivedOrder, setReceivedOrder] = useState<{ paymentId: string; items: string[] } | null>(null)
+  const [orders, setOrders] = useState<FoodOrder[]>([])
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null)
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("edupay-suppliers-orders")
+      if (saved) setOrders(JSON.parse(saved))
+    } catch { /* Optional local order history only. */ }
+  }, [])
 
   useEffect(() => {
     const onPayment = (event: Event) => {
-      const detail = (event as CustomEvent<{ serviceId?: string; paymentId?: string }>).detail
+      const detail = (event as CustomEvent<{ serviceId?: string; paymentId?: string; orderId?: string }>).detail
       if (detail.serviceId !== "suppliers" || !detail.paymentId) return
-      const items = popularProducts.filter(product => cart.includes(product.id)).map(product => product.name)
-      setReceivedOrder({ paymentId: detail.paymentId, items })
+      setOrders(current => {
+        const orderId = detail.orderId || selectedOrderId
+        const next = current.map(order => order.id === orderId
+          ? { ...order, status: "completed" as const, paymentId: detail.paymentId }
+          : order)
+        try { localStorage.setItem("edupay-suppliers-orders", JSON.stringify(next)) } catch { /* Optional local order history only. */ }
+        return next
+      })
       setCart([])
+      setSelectedOrderId(null)
       setActiveTab("orders")
       try { sessionStorage.removeItem("edupay-suppliers-context") } catch { /* Optional UI context only. */ }
     }
     window.addEventListener("edupay-service-payment-complete", onPayment)
     return () => window.removeEventListener("edupay-service-payment-complete", onPayment)
-  }, [cart])
+  }, [selectedOrderId])
 
   const addToCart = (productId: string) => {
-    setCart([...cart, productId])
+    const quantity = Math.max(1, Math.min(500, quantities[productId] || 1))
+    setCart(current => [...current, ...Array.from({ length: quantity }, () => productId)])
   }
-  const removeFromCart = (productId: string) => setCart(current => current.filter(id => id !== productId))
+  const removeFromCart = (productId: string) => setCart(current => {
+    const index = current.indexOf(productId)
+    return index === -1 ? current : current.filter((_, itemIndex) => itemIndex !== index)
+  })
+  const saveOrders = (next: FoodOrder[]) => {
+    setOrders(next)
+    try { localStorage.setItem("edupay-suppliers-orders", JSON.stringify(next)) } catch { /* Optional local order history only. */ }
+  }
+  const makeOrder = (): FoodOrder | null => {
+    const items = cart.map(productId => popularProducts.find(product => product.id === productId)).filter(Boolean)
+    if (!items.length) return null
+    const uniqueItems = [...new Map(items.map(item => [item!.id, item!])).values()]
+    const totalUsd = items.reduce((total, item) => total + (item?.priceUsd || 0), 0).toFixed(2)
+    return {
+      id: `food-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      productIds: cart,
+      itemNames: uniqueItems.map(item => `${item.name} (${cart.filter(id => id === item.id).length})`),
+      supplier: [...new Set(uniqueItems.map(item => item.supplier))].join(", "),
+      totalUsd,
+      totalPi: referenceUsdToPi(totalUsd),
+      status: "open",
+    }
+  }
+  const saveContext = (order: FoodOrder) => {
+    try {
+      const nextContext = {
+        orderId: order.id,
+        orderName: order.itemNames.join(", "),
+        supplier: order.supplier,
+        totalUsd: order.totalUsd,
+        totalPi: order.totalPi,
+      }
+      sessionStorage.setItem("edupay-suppliers-context", JSON.stringify(nextContext))
+      window.dispatchEvent(new CustomEvent("edupay-service-context-updated", { detail: { serviceId: "suppliers", context: nextContext } }))
+    } catch { /* Optional service context only. */ }
+  }
   const cancelOrder = () => {
+    if (selectedOrderId) saveOrders(orders.filter(order => order.id !== selectedOrderId))
     setCart([])
+    setSelectedOrderId(null)
     try { sessionStorage.removeItem("edupay-suppliers-context") } catch { /* Optional UI context only. */ }
     setActiveTab("browse")
   }
   const checkoutCart = () => {
-    const items = popularProducts.filter(product => cart.includes(product.id))
-    try {
-      sessionStorage.setItem("edupay-suppliers-context", JSON.stringify({
-        orderName: items.map(item => item.name).join(", "),
-        supplier: [...new Set(items.map(item => item.supplier))].join(", "),
-        totalUsd: items.reduce((total, item) => total + item.priceUsd, 0).toFixed(2),
-        totalPi: referenceUsdToPi(items.reduce((total, item) => total + item.priceUsd, 0).toFixed(2)),
-      }))
-    } catch { /* Optional UI context only. */ }
+    const existing = selectedOrderId ? orders.find(order => order.id === selectedOrderId && order.status === "open") : null
+    const order = existing || makeOrder()
+    if (!order) return
+    if (!existing) saveOrders([...orders, order])
+    setSelectedOrderId(order.id)
+    saveContext(order)
     document.getElementById("pi-service-checkout")?.scrollIntoView({ behavior: "smooth", block: "center" })
+  }
+  const saveAndStartAnother = () => {
+    const order = makeOrder()
+    if (!order) return
+    saveOrders([...orders, order])
+    setCart([])
+    setSelectedOrderId(null)
+    try { sessionStorage.removeItem("edupay-suppliers-context") } catch { /* Optional service context only. */ }
+    setActiveTab("browse")
+  }
+  const selectOrder = (order: FoodOrder) => {
+    if (order.status !== "open") return
+    setSelectedOrderId(order.id)
+    setCart(order.productIds)
+    saveContext(order)
   }
 
   return (
@@ -198,11 +279,31 @@ export function FoodSupplies() {
               </CardContent>
             </Card>
 
+            {selectedSupplier && (() => {
+              const supplier = suppliers.find(item => item.id === selectedSupplier)
+              return supplier ? (
+                <Card className="border-primary/30 bg-primary/5">
+                  <CardHeader className="pb-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <CardTitle>{supplier.name} services</CardTitle>
+                        <p className="mt-1 text-sm text-muted-foreground">Hitamo service ushaka, hanyuma wandike umubare w’abanyeshuri uyishyirire muri cart.</p>
+                      </div>
+                      <Button variant="outline" size="sm" onClick={() => setSelectedSupplier(null)}>Show all</Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="flex flex-wrap gap-2">
+                    {supplier.products.map(product => <Badge key={product} variant="secondary" className="px-3 py-2">{product}</Badge>)}
+                  </CardContent>
+                </Card>
+              ) : null
+            })()}
+
             {/* Popular Products */}
             <div>
               <h2 className="text-2xl font-bold mb-4">Popular Products</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                {popularProducts.filter(product => !selectedSupplier || product.supplier.includes(selectedSupplier)).map((product) => (
+                {popularProducts.filter(product => !selectedSupplier || product.supplierId === selectedSupplier).map((product) => (
                   <Card key={product.id} className="overflow-hidden">
                     <img
                       src={product.image || "/placeholder.svg"}
@@ -217,16 +318,24 @@ export function FoodSupplies() {
                         <span className="text-sm text-muted-foreground">{product.unit} · {referenceUsdToPi(product.priceUsd.toFixed(2))} Pi reference</span>
                       </div>
                       {product.inStock ? (
-                        <Button
-                          className="w-full"
-                          size="sm"
-                          onClick={() => addToCart(product.id)}
-                          disabled={cart.includes(product.id)}
-                        >
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-2">
+                            <Label htmlFor={`quantity-${product.id}`} className="text-xs text-muted-foreground">Number of students</Label>
+                            <Input
+                              id={`quantity-${product.id}`}
+                              type="number"
+                              min={1}
+                              max={500}
+                              className="h-8 w-20"
+                              value={quantities[product.id] || 1}
+                              onChange={(event) => setQuantities(current => ({ ...current, [product.id]: Math.max(1, Number(event.target.value) || 1) }))}
+                            />
+                          </div>
+                          <Button className="w-full" size="sm" onClick={() => addToCart(product.id)} disabled={cart.includes(product.id)}>
                           {cart.includes(product.id) ? (
                             <>
                               <CheckCircle2 className="w-4 h-4 mr-2" />
-                              Added
+                              Added ({cart.filter(id => id === product.id).length})
                             </>
                           ) : (
                             <>
@@ -234,7 +343,8 @@ export function FoodSupplies() {
                               Add to Cart
                             </>
                           )}
-                        </Button>
+                          </Button>
+                        </div>
                       ) : (
                         <Button className="w-full" size="sm" disabled>
                           Out of Stock
@@ -314,7 +424,7 @@ export function FoodSupplies() {
                         </div>
                         <div className="flex items-center justify-between">
                           <span className="text-sm text-muted-foreground">Minimum order: {supplier.minOrder}</span>
-                        <Button size="sm" onClick={() => { setSelectedSupplier(supplier.name.split(" ")[0]); setActiveTab("browse") }}>View Products</Button>
+                        <Button size="sm" onClick={() => { setSelectedSupplier(supplier.id); setActiveTab("browse") }}>View Products</Button>
                         </div>
                       </div>
                     </CardContent>
@@ -339,8 +449,9 @@ export function FoodSupplies() {
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    {cart.map((productId) => {
+                    {[...new Set(cart)].map((productId) => {
                       const product = popularProducts.find((p) => p.id === productId)
+                      const quantity = cart.filter(id => id === productId).length
                       return product ? (
                         <div key={productId} className="flex items-center gap-4 p-4 border rounded-lg">
                           <img
@@ -351,12 +462,13 @@ export function FoodSupplies() {
                           <div className="flex-1">
                             <h3 className="font-semibold">{product.name}</h3>
                             <p className="text-sm text-muted-foreground">{product.supplier}</p>
+                            <p className="text-sm font-medium">Students: {quantity}</p>
                           </div>
                           <div className="text-right">
-                            <p className="font-bold text-primary">USD {product.priceUsd.toFixed(2)}</p>
-                            <p className="text-xs text-muted-foreground">{referenceUsdToPi(product.priceUsd.toFixed(2))} Pi reference</p>
+                            <p className="font-bold text-primary">USD {(product.priceUsd * quantity).toFixed(2)}</p>
+                            <p className="text-xs text-muted-foreground">{referenceUsdToPi((product.priceUsd * quantity).toFixed(2))} Pi reference</p>
                             <p className="text-sm text-muted-foreground">{product.unit}</p>
-                            <Button variant="ghost" size="sm" className="mt-2" onClick={() => removeFromCart(productId)}>Remove</Button>
+                            <Button variant="ghost" size="sm" className="mt-2" onClick={() => removeFromCart(productId)}>Remove one</Button>
                           </div>
                         </div>
                       ) : null
@@ -379,6 +491,9 @@ export function FoodSupplies() {
                         <TrendingUp className="w-4 h-4 mr-2" />
                         Continue to Pi test checkout
                       </Button>
+                      <Button className="w-full" size="lg" variant="secondary" onClick={saveAndStartAnother}>
+                        Save order & start another
+                      </Button>
                       <Button className="w-full" size="lg" variant="outline" onClick={cancelOrder}>Cancel order</Button>
                       </div>
                     </div>
@@ -387,22 +502,64 @@ export function FoodSupplies() {
               </CardContent>
             </Card>
 
-            {/* Order History */}
-            <div>
-              <h2 className="text-2xl font-bold mb-4">Recent Orders</h2>
-              <Card>
-                <CardContent className="p-6">
-                    {receivedOrder && <div className="mb-5 rounded-lg border border-green-600/40 bg-green-50 p-4 text-green-950">
-                      <strong>Order received successfully</strong>
-                      <p className="mt-1 text-sm">Your Pi test order was recorded. {receivedOrder.items.length ? receivedOrder.items.join(", ") : "Food & supplies order"}</p>
-                      <p className="mt-1 break-all text-xs">Payment ID: {receivedOrder.paymentId}</p>
-                    </div>}
-                    <div className="text-center text-muted-foreground">
-                    <Package className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                    <p>No previous orders</p>
-                  </div>
-                </CardContent>
-              </Card>
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-2xl font-bold mb-4">Open orders</h2>
+                <Card>
+                  <CardContent className="p-6">
+                    {orders.filter(order => order.status === "open").length === 0 ? (
+                      <div className="text-center text-muted-foreground py-4">
+                        <Package className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                        <p>No unpaid orders</p>
+                      </div>
+                    ) : (
+                      <div className="grid gap-3">
+                        {orders.filter(order => order.status === "open").map(order => (
+                          <div key={order.id} className={`rounded-lg border p-4 ${selectedOrderId === order.id ? "border-primary bg-primary/5" : ""}`}>
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                              <div>
+                                <p className="font-semibold">{order.itemNames.join(", ")}</p>
+                                <p className="text-sm text-muted-foreground">{order.supplier}</p>
+                                <p className="mt-1 text-sm font-medium text-primary">USD {order.totalUsd} · {order.totalPi} Pi reference</p>
+                              </div>
+                              <Button size="sm" onClick={() => selectOrder(order)}>
+                                {selectedOrderId === order.id ? "Selected for payment" : "Select this order"}
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+
+              <div>
+                <h2 className="text-2xl font-bold mb-4">Completed orders</h2>
+                <Card>
+                  <CardContent className="p-6">
+                    {orders.filter(order => order.status === "completed").length === 0 ? (
+                      <p className="text-center text-muted-foreground">No completed orders yet</p>
+                    ) : (
+                      <div className="grid gap-3">
+                        {orders.filter(order => order.status === "completed").map(order => (
+                          <div key={order.id} className="rounded-lg border border-green-600/30 bg-green-50/60 p-4">
+                            <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
+                              <div>
+                                <p className="font-semibold">{order.itemNames.join(", ")}</p>
+                                <p className="text-sm text-muted-foreground">{order.supplier}</p>
+                                <p className="mt-1 text-sm">USD {order.totalUsd} · {order.totalPi} Pi reference</p>
+                              </div>
+                              <Badge variant="secondary" className="w-fit gap-1 text-green-700"><CheckCircle2 className="h-3 w-3" /> Paid / completed</Badge>
+                            </div>
+                            {order.paymentId && <p className="mt-2 break-all text-xs text-muted-foreground">Payment ID: {order.paymentId}</p>}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
             </div>
           </TabsContent>
         </Tabs>

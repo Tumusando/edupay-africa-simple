@@ -13,7 +13,7 @@ export function ServiceTestCheckout({ serviceId }: { serviceId: string }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [paymentId, setPaymentId] = useState<string | null>(null);
-  const [context, setContext] = useState<{ routeName?: string; school?: string; country?: string; price?: string; orderName?: string; supplier?: string; totalUsd?: string; totalPi?: string } | null>(null);
+  const [context, setContext] = useState<{ orderId?: string; routeName?: string; school?: string; country?: string; price?: string; orderName?: string; supplier?: string; totalUsd?: string; totalPi?: string } | null>(null);
 
   useEffect(() => {
     initializePi().then(() => setReady(true)).catch(error => setMessage(error instanceof Error ? error.message : "Pi SDK is unavailable"));
@@ -21,6 +21,12 @@ export function ServiceTestCheckout({ serviceId }: { serviceId: string }) {
       const saved = sessionStorage.getItem("edupay-" + serviceId + "-context");
       if (saved) setContext(JSON.parse(saved));
     } catch { /* Optional service context only. */ }
+    const onContextUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<{ serviceId?: string; context?: typeof context }>).detail;
+      if (detail.serviceId === serviceId && detail.context) setContext(detail.context);
+    };
+    window.addEventListener("edupay-service-context-updated", onContextUpdated);
+    return () => window.removeEventListener("edupay-service-context-updated", onContextUpdated);
   }, [serviceId]);
   if (!service) return null;
 
@@ -45,7 +51,9 @@ export function ServiceTestCheckout({ serviceId }: { serviceId: string }) {
           try {
             await piRequest("/api/payments/complete", auth.accessToken, { paymentId: id, txid });
             forgetPayment(auth.user.uid, id); setMessage("Payment confirmed. Your service test request was recorded.");
-            window.dispatchEvent(new CustomEvent("edupay-service-payment-complete", { detail: { serviceId, paymentId: id } }));
+            let orderId: string | undefined;
+            try { orderId = JSON.parse(sessionStorage.getItem("edupay-" + serviceId + "-context") || "{}").orderId; } catch { /* Optional service context only. */ }
+            window.dispatchEvent(new CustomEvent("edupay-service-payment-complete", { detail: { serviceId, paymentId: id, orderId } }));
           } catch (error) { setMessage(error instanceof Error ? error.message : "Payment completion failed"); throw error; }
           finally { setBusy(false); }
         },
