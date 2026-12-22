@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, type FormEvent } from "react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -105,9 +105,14 @@ export function Accommodation() {
   const [selectedAccommodation, setSelectedAccommodation] = useState<(typeof accommodations)[number] | null>(null)
   const [months, setMonths] = useState("1")
   const [occupants, setOccupants] = useState("1")
+  const [userListings, setUserListings] = useState<Array<(typeof accommodations)[number]>>([])
   const [bookings, setBookings] = useState<Array<{ id: string; name: string; location: string; totalUsd: string; totalPi: string; status: "pending" | "completed"; paymentId?: string }>>([])
 
   useEffect(() => {
+    try {
+      const saved = localStorage.getItem("edupay-accommodation-listings")
+      if (saved) setUserListings(JSON.parse(saved))
+    } catch { /* Optional local listing storage only. */ }
     try {
       const saved = localStorage.getItem("edupay-accommodation-bookings")
       if (saved) setBookings(JSON.parse(saved))
@@ -126,6 +131,42 @@ export function Accommodation() {
     window.addEventListener("edupay-service-payment-complete", onPayment)
     return () => window.removeEventListener("edupay-service-payment-complete", onPayment)
   }, [])
+
+  const submitListing = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const form = event.currentTarget
+    const data = new FormData(form)
+    const file = data.get("image") as File | null
+    const createListing = (image: string) => {
+      const priceUsd = Number(data.get("price")) || 0
+      const listing = {
+        id: `user-${Date.now()}`,
+        name: String(data.get("propertyName") || "New accommodation listing"),
+        type: String(data.get("propertyType") || "Private Room"),
+        location: String(data.get("location") || "Location pending"),
+        country: String(data.get("location") || "Location pending").split(",").pop()?.trim() || "Other",
+        priceUsd,
+        capacity: String(data.get("capacity") || "Capacity not specified"),
+        rating: 0,
+        available: true,
+        image: image || "/placeholder.svg?height=200&width=300",
+        amenities: String(data.get("amenities") || "").split(",").map(item => item.trim()).filter(Boolean),
+        distance: String(data.get("distance") || "Distance not specified"),
+      }
+      setUserListings(current => {
+        const next = [...current, listing]
+        try { localStorage.setItem("edupay-accommodation-listings", JSON.stringify(next)) } catch { /* Optional local listing storage only. */ }
+        return next
+      })
+      form.reset()
+      setActiveTab("browse")
+    }
+    if (file && file.size > 0) {
+      const reader = new FileReader()
+      reader.onload = () => createListing(typeof reader.result === "string" ? reader.result : "")
+      reader.readAsDataURL(file)
+    } else createListing("")
+  }
 
   const bookAccommodation = (accommodation: (typeof accommodations)[number]) => {
     const safeMonths = Math.min(12, Math.max(1, Number.parseInt(months, 10) || 1))
@@ -158,7 +199,7 @@ export function Accommodation() {
     document.getElementById("pi-service-checkout")?.scrollIntoView({ behavior: "smooth", block: "center" })
   }
 
-  const filteredAccommodations = accommodations.filter((acc) => {
+  const filteredAccommodations = [...accommodations, ...userListings].filter((acc) => {
     const matchesSearch =
       acc.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       acc.location.toLowerCase().includes(searchTerm.toLowerCase())
@@ -352,15 +393,17 @@ export function Accommodation() {
                 <CardDescription>List your property for students or teachers</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
+                <form onSubmit={submitListing} className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="property-name">Property Name</Label>
-                    <Input id="property-name" placeholder="Enter property name" />
+                    <Input id="property-name" name="propertyName" required placeholder="Enter property name" />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="property-type">Property Type</Label>
                     <select
                       id="property-type"
+                      name="propertyType"
                       className="w-full h-10 rounded-md border border-input bg-background px-3 py-2"
                     >
                       <option>Student Dormitory</option>
@@ -371,37 +414,44 @@ export function Accommodation() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="location">Location</Label>
-                    <Input id="location" placeholder="City, Country" />
+                    <Input id="location" name="location" required placeholder="City, Country" />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="price">Monthly Rent (Pi)</Label>
-                    <Input id="price" type="number" placeholder="150" />
+                    <Label htmlFor="price">Monthly Rent (USD)</Label>
+                    <Input id="price" name="price" type="text" inputMode="decimal" required placeholder="150" />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="capacity">Capacity</Label>
-                    <Input id="capacity" placeholder="e.g. 2-4 students" />
+                    <Input id="capacity" name="capacity" required placeholder="e.g. 2-4 students" />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="distance">Distance to Campus</Label>
-                    <Input id="distance" placeholder="e.g. 0.5 km" />
+                    <Input id="distance" name="distance" required placeholder="e.g. 0.5 km" />
                   </div>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="amenities">Amenities (comma separated)</Label>
-                  <Input id="amenities" placeholder="WiFi, Kitchen, Study Room, Security" />
+                  <Input id="amenities" name="amenities" placeholder="WiFi, Kitchen, Study Room, Security" />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="listing-image">Property Photo</Label>
+                  <Input id="listing-image" name="image" type="file" accept="image/*" />
+                  <p className="text-xs text-muted-foreground">Add a clear photo of the hotel, apartment, hostel or room.</p>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="description">Description</Label>
                   <textarea
                     id="description"
+                    name="description"
                     className="w-full min-h-24 rounded-md border border-input bg-background px-3 py-2"
                     placeholder="Describe your property..."
                   />
                 </div>
-                <Button className="w-full">Submit Listing</Button>
+                <Button type="submit" className="w-full">Submit Listing</Button>
                 <p className="text-xs text-center text-muted-foreground">
-                  Listings are reviewed within 24 hours. Rental payments accepted in Pi on GCV.
+                  Listings are reviewed before they become visible. Rental test payments are processed in Pi.
                 </p>
+                </form>
               </CardContent>
             </Card>
           </TabsContent>
