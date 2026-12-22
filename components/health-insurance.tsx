@@ -130,7 +130,7 @@ export function HealthInsurance() {
           <Badge variant="secondary">USD prices with Pi GCV reference</Badge>
         </div>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+        <Tabs value={activeTab} onValueChange={(value) => { setActiveTab(value); window.setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 0) }} className="space-y-6">
           <TabsList className="grid w-full grid-cols-2 gap-1 sm:grid-cols-3 md:grid-cols-5 max-w-full md:max-w-2xl">
             <TabsTrigger className="h-auto min-h-10 whitespace-normal px-2 text-center text-xs leading-tight sm:text-sm" value="plans">Plans</TabsTrigger>
             <TabsTrigger className="h-auto min-h-10 whitespace-normal px-2 text-center text-xs leading-tight sm:text-sm" value="enroll">Enroll</TabsTrigger>
@@ -299,7 +299,7 @@ export function HealthInsurance() {
 
           <TabsContent value="claims" className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <Card className="lg:col-span-2">
+              <Card className="order-2 lg:order-1 lg:col-span-2">
                 <CardHeader>
                   <CardTitle>My Claims</CardTitle>
                   <CardDescription>Track your insurance claims and reimbursements</CardDescription>
@@ -337,7 +337,7 @@ export function HealthInsurance() {
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className="order-1 lg:order-2">
                 <CardHeader>
                   <CardTitle>Submit New Claim</CardTitle>
                   <CardDescription>File a claim for reimbursement</CardDescription>
