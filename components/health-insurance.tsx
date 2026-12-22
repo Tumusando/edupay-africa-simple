@@ -7,14 +7,15 @@ import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Shield, Users, Check, FileText, AlertCircle, User, Heart } from "lucide-react"
+import { Shield, Users, Check, FileText, AlertCircle, User, Heart, ArrowLeft } from "lucide-react"
+import { referenceUsdToPi } from "@/lib/pricing"
 
 const insurancePlans = [
   {
     id: "basic",
     name: "Basic Student Plan",
-    price: "15 Pi/month",
-    coverage: "50,000 Pi",
+    priceUsd: 15,
+    coverageUsd: 50000,
     type: "Student",
     features: [
       "Outpatient consultations",
@@ -28,8 +29,8 @@ const insurancePlans = [
   {
     id: "premium",
     name: "Premium Student Plan",
-    price: "30 Pi/month",
-    coverage: "150,000 Pi",
+    priceUsd: 30,
+    coverageUsd: 150000,
     type: "Student",
     popular: true,
     features: [
@@ -45,8 +46,8 @@ const insurancePlans = [
   {
     id: "family",
     name: "Family Coverage Plan",
-    price: "80 Pi/month",
-    coverage: "400,000 Pi",
+    priceUsd: 80,
+    coverageUsd: 400000,
     type: "Family",
     features: [
       "Coverage for up to 5 family members",
@@ -60,8 +61,8 @@ const insurancePlans = [
   {
     id: "teacher",
     name: "Teacher & Staff Plan",
-    price: "45 Pi/month",
-    coverage: "200,000 Pi",
+    priceUsd: 45,
+    coverageUsd: 200000,
     type: "Staff",
     features: [
       "Comprehensive medical coverage",
@@ -99,10 +100,24 @@ export function HealthInsurance() {
   const [activeTab, setActiveTab] = useState("plans")
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null)
 
+  const enrollInPlan = () => {
+    if (!selectedPlan) return
+    const plan = insurancePlans.find(item => item.id === selectedPlan)
+    if (!plan) return
+    const totalPi = referenceUsdToPi(plan.priceUsd.toFixed(2))
+    try {
+      const context = { orderId: `insurance-${Date.now()}`, orderName: plan.name, supplier: "EduPay Health Insurance", totalUsd: plan.priceUsd.toFixed(2), totalPi }
+      sessionStorage.setItem("edupay-insurance-context", JSON.stringify(context))
+      window.dispatchEvent(new CustomEvent("edupay-service-context-updated", { detail: { serviceId: "insurance", context: { ...context, routeName: plan.name, school: "Monthly premium", country: "Testnet plan", price: `USD ${plan.priceUsd.toFixed(2)} · ${totalPi} Pi GCV reference` } } }))
+    } catch { /* Optional insurance context only. */ }
+    document.getElementById("pi-service-checkout")?.scrollIntoView({ behavior: "smooth", block: "center" })
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-muted/20">
       <div className="container mx-auto px-4 py-8 max-w-6xl">
         <div className="mb-8">
+          <div className="mb-4"><a href="/" className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-muted"><ArrowLeft className="h-4 w-4" />Back to EduPay Africa</a></div>
           <div className="flex items-center gap-3 mb-3">
             <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
               <Shield className="w-6 h-6 text-primary" />
@@ -112,7 +127,7 @@ export function HealthInsurance() {
               <p className="text-muted-foreground">Affordable coverage for students, teachers & families</p>
             </div>
           </div>
-          <Badge variant="secondary">Premiums paid in Pi on GCV</Badge>
+          <Badge variant="secondary">USD prices with Pi GCV reference</Badge>
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
@@ -149,8 +164,8 @@ export function HealthInsurance() {
                       <Shield className="w-8 h-8 text-primary" />
                     </div>
                     <div className="space-y-1">
-                      <p className="text-3xl font-bold text-primary">{plan.price}</p>
-                      <p className="text-sm text-muted-foreground">Coverage up to {plan.coverage}</p>
+                      <p className="text-3xl font-bold text-primary">USD {plan.priceUsd.toFixed(2)}/month</p>
+                      <p className="text-sm text-muted-foreground">{referenceUsdToPi(plan.priceUsd.toFixed(2))} Pi GCV reference/month · Coverage up to USD {plan.coverageUsd.toLocaleString()}</p>
                     </div>
                   </CardHeader>
                   <CardContent>
@@ -269,13 +284,12 @@ export function HealthInsurance() {
                   <div className="text-sm">
                     <p className="font-medium mb-1">Payment Information</p>
                     <p className="text-muted-foreground">
-                      Your premium will be charged monthly in Pi cryptocurrency via GCV. First payment due upon
-                      enrollment.
+                      Plan prices are shown in USD with the Pi GCV reference. Testnet checkout uses a fixed 0.01 Pi sandbox amount; it is not a real insurance settlement.
                     </p>
                   </div>
                 </div>
 
-                <Button className="w-full" size="lg">
+                <Button className="w-full" size="lg" onClick={enrollInPlan} disabled={!selectedPlan}>
                   <Shield className="w-4 h-4 mr-2" />
                   Complete Enrollment & Pay in Pi
                 </Button>
