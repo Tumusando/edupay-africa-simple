@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import {
   Search,
@@ -92,7 +93,7 @@ const schools = [
     country: "Tanzania",
     city: "Dar es Salaam",
     type: "Driving School",
-    level: "Certificate",
+    level: "Driving School",
     subjects: [
       "Class C (Cars)",
       "Class D (Trucks)",
@@ -184,7 +185,18 @@ const schoolTypes = [
   "Driving School",
   "Online",
 ]
-const levels = ["All Levels", "Primary", "O-Level", "A-Level", "Certificate", "Diploma", "Bachelor", "Masters", "PhD"]
+const levels = [
+  "All Levels",
+  "Primary",
+  "O-Level",
+  "A-Level",
+  "Certificate",
+  "Diploma",
+  "Bachelor",
+  "Masters",
+  "PhD",
+  "Driving School",
+]
 
 export function SchoolDiscovery() {
   const [activeTab, setActiveTab] = useState<"browse" | "compare" | "favorites" | "applications">("browse")
@@ -195,6 +207,8 @@ export function SchoolDiscovery() {
   const [expandedSchool, setExpandedSchool] = useState<number | null>(null)
   const [favorites, setFavorites] = useState<number[]>([])
   const [compareList, setCompareList] = useState<number[]>([])
+  const [applicationSchoolId, setApplicationSchoolId] = useState<number | null>(null)
+  const [applications, setApplications] = useState<{ id: number; school: string; status: string; submittedAt: string }[]>([])
 
   const toggleFavorite = (id: number) => {
     setFavorites((prev) => (prev.includes(id) ? prev.filter((fav) => fav !== id) : [...prev, id]))
@@ -221,6 +235,12 @@ export function SchoolDiscovery() {
 
   const favoriteSchools = schools.filter((school) => favorites.includes(school.id))
   const compareSchools = schools.filter((school) => compareList.includes(school.id))
+  const applicationSchool = schools.find((school) => school.id === applicationSchoolId)
+  const openApplication = (schoolId: number) => {
+    setApplicationSchoolId(schoolId)
+    setActiveTab("browse")
+    setExpandedSchool(schoolId)
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -333,6 +353,9 @@ export function SchoolDiscovery() {
                           ))}
                         </SelectContent>
                       </Select>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Driving School is a separate category from academic levels.
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -340,6 +363,43 @@ export function SchoolDiscovery() {
             </Card>
 
             <div className="space-y-4">
+              {applicationSchool && (
+                <Card className="border-primary">
+                  <CardHeader>
+                    <CardTitle>School admission request</CardTitle>
+                    <p className="text-sm text-muted-foreground">{applicationSchool.name} · {applicationSchool.city}, {applicationSchool.country}</p>
+                  </CardHeader>
+                  <CardContent>
+                    <form
+                      className="space-y-4"
+                      onSubmit={(event) => {
+                        event.preventDefault()
+                        const form = new FormData(event.currentTarget)
+                        setApplications((current) => [
+                          ...current,
+                          { id: Date.now(), school: applicationSchool.name, status: "Submitted", submittedAt: new Date().toLocaleDateString() },
+                        ])
+                        setApplicationSchoolId(null)
+                        setActiveTab("applications")
+                        event.currentTarget.reset()
+                        void form
+                      }}
+                    >
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div><Label htmlFor="applicant-name">Full name *</Label><Input id="applicant-name" name="name" required placeholder="Your full name" /></div>
+                        <div><Label htmlFor="applicant-email">Email *</Label><Input id="applicant-email" name="email" type="email" required placeholder="you@example.com" /></div>
+                        <div><Label htmlFor="applicant-phone">Phone number</Label><Input id="applicant-phone" name="phone" placeholder="+250..." /></div>
+                        <div><Label htmlFor="applicant-program">Program / level *</Label><Input id="applicant-program" name="program" required placeholder="e.g. Secondary, Web Development" /></div>
+                      </div>
+                      <div><Label htmlFor="applicant-message">Message to the school</Label><Textarea id="applicant-message" name="message" rows={3} placeholder="Tell the school what you would like to know..." /></div>
+                      <div className="flex gap-2">
+                        <Button type="submit">Submit Application</Button>
+                        <Button type="button" variant="outline" onClick={() => setApplicationSchoolId(null)}>Cancel</Button>
+                      </div>
+                    </form>
+                  </CardContent>
+                </Card>
+              )}
               <p className="text-sm text-muted-foreground">Found {filteredSchools.length} schools</p>
 
               {filteredSchools.map((school) => (
@@ -422,7 +482,7 @@ export function SchoolDiscovery() {
                       </div>
 
                       <div className="flex gap-2 flex-wrap">
-                        <Button className="flex-1" size="sm">
+                        <Button className="flex-1" size="sm" onClick={() => openApplication(school.id)}>
                           Request admission information
                         </Button>
                         <Button variant="outline" size="sm">
@@ -567,7 +627,7 @@ export function SchoolDiscovery() {
                       <td className="p-4 font-medium">Actions</td>
                       {compareSchools.map((school) => (
                         <td key={school.id} className="p-4">
-                          <Button size="sm" className="w-full">
+                          <Button size="sm" className="w-full" onClick={() => openApplication(school.id)}>
                             Apply Now
                           </Button>
                         </td>
@@ -623,7 +683,7 @@ export function SchoolDiscovery() {
                         <Button className="flex-1" onClick={() => setActiveTab("browse")}>
                           View Details
                         </Button>
-                        <Button variant="outline">Apply Now</Button>
+                        <Button variant="outline" onClick={() => openApplication(school.id)}>Apply Now</Button>
                       </div>
                     </CardContent>
                   </Card>
@@ -634,14 +694,28 @@ export function SchoolDiscovery() {
         )}
 
         {activeTab === "applications" && (
-          <Card>
-            <CardContent className="py-12 text-center">
-              <CheckCircle className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-              <h3 className="text-lg font-semibold mb-2">No applications yet</h3>
-              <p className="text-muted-foreground mb-4">Apply to schools and track your application status here</p>
-              <Button onClick={() => setActiveTab("browse")}>Browse Schools</Button>
-            </CardContent>
-          </Card>
+          applications.length === 0 ? (
+            <Card>
+              <CardContent className="py-12 text-center">
+                <CheckCircle className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+                <h3 className="text-lg font-semibold mb-2">No applications yet</h3>
+                <p className="text-muted-foreground mb-4">Apply to schools and track your application status here</p>
+                <Button onClick={() => setActiveTab("browse")}>Browse Schools</Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="space-y-4">
+              {applications.map((application) => (
+                <Card key={application.id}>
+                  <CardHeader><CardTitle>{application.school}</CardTitle></CardHeader>
+                  <CardContent className="flex items-center justify-between gap-4 text-sm">
+                    <span>Submitted: {application.submittedAt}</span>
+                    <Badge>{application.status}</Badge>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )
         )}
       </div>
     </div>
