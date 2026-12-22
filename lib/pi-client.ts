@@ -98,6 +98,7 @@ export async function connectPi() {
   } catch { /* Optional recovery hints; server remains authoritative. */ }
   const recoveryErrors: string[] = [];
   const recoveredPaymentMemos: string[] = [];
+  const recoveredPayments: Array<{ paymentId: string; memo: string }> = [];
   const pendingPaymentIds: string[] = [];
   for (const [paymentId, memo] of incomplete) {
     rememberPayment(auth.user.uid, paymentId);
@@ -105,7 +106,10 @@ export async function connectPi() {
       const result = await piRequest("/api/payments/reconcile", auth.accessToken, { paymentId });
       if (result.status === "completed" || result.status === "cancelled") {
         forgetPayment(auth.user.uid, paymentId);
-        if (result.status === "completed" && memo) recoveredPaymentMemos.push(memo);
+        if (result.status === "completed" && memo) {
+          recoveredPaymentMemos.push(memo);
+          recoveredPayments.push({ paymentId, memo });
+        }
       }
       else {
         pendingPaymentIds.push(paymentId);
@@ -121,6 +125,7 @@ export async function connectPi() {
     user: auth.user as { uid: string; username: string },
     recoveryErrors,
     recoveredPaymentMemos,
+    recoveredPayments,
     pendingPaymentIds,
   };
 }

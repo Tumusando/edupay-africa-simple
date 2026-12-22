@@ -41,7 +41,16 @@ export function ServiceTestCheckout({ serviceId }: { serviceId: string }) {
 
   const connect = async () => {
     setBusy(true); setMessage("");
-    try { setAuth(await connectPi()); }
+    try {
+      const connection = await connectPi();
+      setAuth(connection);
+      const recovered = connection.recoveredPayments.find(payment => payment.memo === `EduPay service:${serviceId}`);
+      if (recovered) {
+        setCompleted(true);
+        window.dispatchEvent(new CustomEvent("edupay-service-payment-complete", { detail: { serviceId, paymentId: recovered.paymentId } }));
+        setMessage("A completed Pi payment was recovered. This booking/order is closed and cannot be paid again.");
+      }
+    }
     catch (error) { setMessage(error instanceof Error ? error.message : "Pi connection failed"); }
     finally { setBusy(false); }
   };
