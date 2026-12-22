@@ -142,7 +142,7 @@ export function HealthInsurance() {
           <TabsContent value="plans" className="space-y-6">
             <div>
               <h2 className="max-w-full text-2xl font-bold leading-snug">Available Insurance Plans</h2>
-              <p className="text-muted-foreground mb-6">Choose the plan that best fits your needs</p>
+              <p className="text-muted-foreground mb-6">Select the plan that best fits your needs.</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
