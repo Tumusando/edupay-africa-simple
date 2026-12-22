@@ -105,6 +105,7 @@ export function Accommodation() {
   const [selectedAccommodation, setSelectedAccommodation] = useState<(typeof accommodations)[number] | null>(null)
   const [months, setMonths] = useState("1")
   const [occupants, setOccupants] = useState("1")
+  const [locationDraft, setLocationDraft] = useState("")
   const [userListings, setUserListings] = useState<Array<(typeof accommodations)[number]>>([])
   const [bookings, setBookings] = useState<Array<{ id: string; name: string; location: string; totalUsd: string; totalPi: string; status: "pending" | "completed"; paymentId?: string }>>([])
 
@@ -119,9 +120,11 @@ export function Accommodation() {
     } catch { /* Optional local booking history only. */ }
     const onPayment = (event: Event) => {
       const detail = (event as CustomEvent<{ serviceId?: string; paymentId?: string; orderId?: string }>).detail
-      if (detail.serviceId !== "accommodation" || !detail.paymentId || !detail.orderId) return
+      if (detail.serviceId !== "accommodation" || !detail.paymentId) return
       setBookings(current => {
-        const next = current.map(booking => booking.id === detail.orderId ? { ...booking, status: "completed" as const, paymentId: detail.paymentId } : booking)
+        const fallbackId = [...current].reverse().find(booking => booking.status === "pending")?.id
+        const targetId = detail.orderId || fallbackId
+        const next = current.map(booking => booking.id === targetId ? { ...booking, status: "completed" as const, paymentId: detail.paymentId } : booking)
         try { localStorage.setItem("edupay-accommodation-bookings", JSON.stringify(next)) } catch { /* Optional local booking history only. */ }
         return next
       })
@@ -414,7 +417,8 @@ export function Accommodation() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="location">Location</Label>
-                    <Input id="location" name="location" required placeholder="City, Country" />
+                    <div className="flex gap-2"><Input id="location" name="location" required placeholder="City, Country or coordinates" value={locationDraft} onChange={event => setLocationDraft(event.target.value)} /><Button type="button" variant="outline" onClick={() => { if (!navigator.geolocation) return; navigator.geolocation.getCurrentPosition(position => setLocationDraft(`${position.coords.latitude.toFixed(6)}, ${position.coords.longitude.toFixed(6)}`)) }}>Use current location</Button></div>
+                    <div className="flex items-center justify-between gap-2"><p className="text-xs text-muted-foreground">Use GPS coordinates or enter a city and country.</p><a className="text-xs text-primary underline" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(locationDraft || "East Africa")}`} target="_blank" rel="noreferrer">Open Google Maps</a></div>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="price">Monthly Rent (USD)</Label>
