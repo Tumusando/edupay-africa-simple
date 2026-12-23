@@ -138,6 +138,8 @@ export function Scholarships() {
   const [selectedCategory, setSelectedCategory] = useState("all")
   const [expandedScholarship, setExpandedScholarship] = useState<number | null>(null)
   const [selectedScholarshipId, setSelectedScholarshipId] = useState(1)
+  const [applicationCountry, setApplicationCountry] = useState("")
+  const [formError, setFormError] = useState("")
   const [submittedApplications, setSubmittedApplications] = useState<{ id: number; scholarship: string; appliedDate: string; status: string; deadline: string; amount: string }[]>([])
 
   useEffect(() => {
@@ -151,6 +153,8 @@ export function Scholarships() {
 
   const submitApplication = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (!applicationCountry) { setFormError("Choose your country before submitting the application."); return }
+    setFormError("")
     const scholarship = scholarships.find((item) => item.id === selectedScholarshipId) || scholarships[0]
     const application = { id: Date.now(), scholarship: scholarship.name, appliedDate: new Date().toLocaleDateString(), status: "under-review", deadline: scholarship.deadline, amount: scholarship.amount }
     const next = [...submittedApplications, application]
@@ -168,7 +172,7 @@ export function Scholarships() {
       scholarship.provider.toLowerCase().includes(searchQuery.toLowerCase()) ||
       scholarship.category.toLowerCase().includes(searchQuery.toLowerCase())
 
-    const matchesCountry = selectedCountry === "all" || scholarship.country.includes(selectedCountry)
+    const matchesCountry = selectedCountry === "all" || scholarship.country.includes(selectedCountry) || scholarship.country.includes("All East Africa")
     const matchesLevel = selectedLevel === "all" || scholarship.level === selectedLevel
     const matchesCategory = selectedCategory === "all" || scholarship.category === selectedCategory
 
@@ -383,7 +387,7 @@ export function Scholarships() {
                 </div>
                 <div>
                   <Label htmlFor="country">Country *</Label>
-                  <Select value={String(selectedScholarshipId)} onValueChange={(value) => setSelectedScholarshipId(Number(value))}>
+                  <Select value={applicationCountry} onValueChange={setApplicationCountry}>
                     <SelectTrigger id="country" className="mt-1">
                       <SelectValue placeholder="Select country" />
                     </SelectTrigger>
@@ -402,7 +406,7 @@ export function Scholarships() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="scholarship">Select Scholarship *</Label>
-                  <Select>
+                  <Select value={String(selectedScholarshipId)} onValueChange={(value) => setSelectedScholarshipId(Number(value))}>
                     <SelectTrigger id="scholarship" className="mt-1">
                       <SelectValue placeholder="Choose scholarship" />
                     </SelectTrigger>
@@ -505,6 +509,7 @@ export function Scholarships() {
                 </div>
               </div>
 
+              {formError && <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{formError}</p>}
               <Button type="submit" className="w-full" size="lg">
                 Submit Application
               </Button>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { connectPi, forgetPayment, initializePi, piRequest, rememberPayment } from "@/lib/pi-client";
+import { connectPi, forgetPayment, initializePi, piRequest, rememberPayment, recoverIncompletePiPayment } from "@/lib/pi-client";
 import { getPaidServiceById } from "@/lib/services";
 
 declare global { interface Window { Pi: any; } }
@@ -14,6 +14,7 @@ export function ServiceTestCheckout({ serviceId }: { serviceId: string }) {
   const [message, setMessage] = useState("");
   const [paymentId, setPaymentId] = useState<string | null>(null);
   const [completed, setCompleted] = useState(false);
+  const [pendingPaymentIds, setPendingPaymentIds] = useState<string[]>([]);
   const [context, setContext] = useState<{ orderId?: string; routeName?: string; school?: string; country?: string; price?: string; orderName?: string; supplier?: string; totalUsd?: string; totalPi?: string } | null>(null);
 
   useEffect(() => {
@@ -50,6 +51,8 @@ export function ServiceTestCheckout({ serviceId }: { serviceId: string }) {
     try {
       const connection = await connectPi();
       setAuth(connection);
+      setPendingPaymentIds(connection.pendingPaymentIds);
+      if (connection.recoveryErrors.length) setMessage(connection.recoveryErrors.join(" "));
       const recovered = connection.recoveredPayments.find(payment => payment.memo === paymentMemo);
       if (recovered) {
         setCompleted(true);
@@ -58,6 +61,16 @@ export function ServiceTestCheckout({ serviceId }: { serviceId: string }) {
       }
     }
     catch (error) { setMessage(error instanceof Error ? error.message : "Pi connection failed"); }
+    finally { setBusy(false); }
+  };
+
+  const recoverPending = async () => {
+    setBusy(true); setMessage("");
+    try {
+      for (const id of pendingPaymentIds) await recoverIncompletePiPayment(id);
+      setPendingPaymentIds([]);
+      setMessage("Payment status refreshed. You can continue when no pending payment remains.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Failed to refresh pending payment"); }
     finally { setBusy(false); }
   };
 
@@ -100,6 +113,7 @@ export function ServiceTestCheckout({ serviceId }: { serviceId: string }) {
     {paymentId && <p className="mt-3 break-all text-xs text-muted-foreground">Payment ID: {paymentId}</p>}
     {completed ? <p className="mt-4 rounded-md border border-green-600/30 bg-green-50 p-3 text-sm text-green-900">Payment confirmed. This booking/order is closed and cannot be paid again. Check your service history for the receipt.</p>
       : ["accommodation", "suppliers", "health", "insurance", "flights", "cross-border", "transport", "marketplace", "partnerships", "payroll", "scholarships"].includes(serviceId) && !context ? <p className="mt-4 rounded-md border bg-muted p-3 text-sm">Choose a service item or complete its form first. The Pi payment button will appear for that selected request only.</p>
+      : pendingPaymentIds.length > 0 ? <button className="mt-4 rounded-md bg-amber-600 px-4 py-2 text-white disabled:opacity-60" disabled={busy} onClick={recoverPending}>{busy ? "Refreshing…" : "Refresh & recover pending payment"}</button>
       : !auth ? <button className="mt-4 rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-60" disabled={!ready || busy} onClick={connect}>{busy ? "Connecting…" : ready ? "Connect Pi to test payment" : "Preparing Pi…"}</button>
       : <button className="mt-4 rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-60" disabled={busy} onClick={pay}>{busy ? "Waiting for Pi…" : "Pay test amount with Pi"}</button>}
   </section>;
