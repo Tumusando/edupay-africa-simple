@@ -178,6 +178,15 @@ export function Scholarships() {
     setActiveTab("applications")
   }
 
+  const continueToPayment = (application: typeof submittedApplications[number]) => {
+    const scholarship = scholarships.find((item) => item.name === application.scholarship) || scholarships[0]
+    const orderId = application.orderId || `scholarship-${application.id}`
+    const context = { orderId, orderName: scholarship.name, supplier: scholarship.provider, totalUsd: "2.00", totalPi: referenceUsdToPi("2.00"), routeName: "Scholarship application fee", school: scholarship.name, country: scholarship.country, price: formatUsdPi(2) }
+    try { sessionStorage.setItem("edupay-scholarships-context", JSON.stringify(context)) } catch { /* Optional UI context only. */ }
+    window.dispatchEvent(new CustomEvent("edupay-service-context-updated", { detail: { serviceId: "scholarships", context } }))
+    document.getElementById("pi-service-checkout")?.scrollIntoView({ behavior: "smooth", block: "center" })
+  }
+
   const filteredScholarships = scholarships.filter((scholarship) => {
     const matchesSearch =
       scholarship.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -545,6 +554,15 @@ export function Scholarships() {
                       <Badge variant="secondary"><Clock className="w-3 h-3 mr-1" />{app.status === "awaiting-payment" ? "Awaiting payment" : "Under Review"}</Badge>
                     </div>
                     <p className="mt-3 text-sm"><span className="text-muted-foreground">Award range:</span> {app.amount}</p>
+                    {app.status === "awaiting-payment" && (
+                      <div className="mt-4 rounded-lg border border-primary/30 bg-primary/5 p-4">
+                        <p className="text-sm font-medium">Your application is ready for payment.</p>
+                        <p className="mt-1 text-xs text-muted-foreground">Complete the Pi Testnet application fee to send it for review.</p>
+                        <Button className="mt-3 w-full" onClick={() => continueToPayment(app)}>
+                          Continue to Pi payment
+                        </Button>
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               ))}
