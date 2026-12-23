@@ -40,7 +40,9 @@ export function PartnershipsSponsors() {
   const [activeTab, setActiveTab] = useState("browse")
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedPackage, setSelectedPackage] = useState("")
+  const [selectedPartnership, setSelectedPartnership] = useState<number | null>(null)
   const [applications, setApplications] = useState<{ id: number; type: string; name: string; status: string; funding: string; applied: string }[]>([])
+  const [mentorshipMessage, setMentorshipMessage] = useState("")
 
   const saveApplication = (application: { id: number; type: string; name: string; status: string; funding: string; applied: string }) => {
     setApplications((current) => {
@@ -48,6 +50,30 @@ export function PartnershipsSponsors() {
       try { localStorage.setItem("edupay-partnership-applications", JSON.stringify(next)) } catch { /* Optional local application history. */ }
       return next
     })
+  }
+
+  const choosePartnership = (partnership: { id: number; school: string; partner: string; type: string; benefit: string }) => {
+    setSelectedPartnership(partnership.id)
+    const context = {
+      orderId: `partnership-${partnership.id}-${Date.now()}`,
+      orderName: `${partnership.type} · ${partnership.school}`,
+      supplier: partnership.partner,
+      totalUsd: "10.00",
+      totalPi: referenceUsdToPi("10.00"),
+      routeName: partnership.type,
+      school: partnership.school,
+      country: "East Africa",
+      price: `Partnership coordination: ${formatUsdPi(10)}`,
+    }
+    try { sessionStorage.setItem("edupay-partnerships-context", JSON.stringify(context)) } catch { /* Optional UI context only. */ }
+    window.dispatchEvent(new CustomEvent("edupay-service-context-updated", { detail: { serviceId: "partnerships", context } }))
+    window.setTimeout(() => document.getElementById("pi-service-checkout")?.scrollIntoView({ behavior: "smooth", block: "center" }), 0)
+  }
+
+  const joinMentorship = (program: { name: string; sponsor: string }, role: "Mentor" | "Student") => {
+    saveApplication({ id: Date.now(), type: `${program.name} · ${role}`, name: program.sponsor, status: "Submitted", funding: "Free mentorship enrollment", applied: new Date().toLocaleDateString() })
+    setMentorshipMessage(`Your ${role.toLowerCase()} enrollment for ${program.name} was submitted.`)
+    setActiveTab("my-applications")
   }
 
   const sponsors = [
@@ -316,6 +342,7 @@ export function PartnershipsSponsors() {
       </div>
 
       <div className="container mx-auto px-4 py-8">
+        {selectedPartnership && <Card className="mb-6 border-primary bg-primary/5"><CardContent className="p-4 text-sm">Selected partnership is ready for payment. Choose another partnership below to change this request.</CardContent></Card>}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
           <TabsList className="grid h-auto w-full grid-cols-2 gap-2 md:grid-cols-4 lg:grid-cols-7 lg:w-auto lg:inline-grid">
             <TabsTrigger value="browse" className="min-h-10 whitespace-normal py-2">Browse</TabsTrigger>
@@ -522,6 +549,9 @@ export function PartnershipsSponsors() {
                             <span className="font-medium">Benefit:</span> {partnership.benefit}
                           </span>
                         </div>
+                        <Button className="w-full" variant={selectedPartnership === partnership.id ? "secondary" : "default"} onClick={() => choosePartnership(partnership)}>
+                          {selectedPartnership === partnership.id ? "Partnership selected" : "Choose this partnership"}
+                        </Button>
                       </CardContent>
                     </Card>
                   ))}
@@ -531,6 +561,7 @@ export function PartnershipsSponsors() {
           </TabsContent>
 
           <TabsContent value="mentorship" className="space-y-6">
+            {mentorshipMessage && <Card className="border-green-600/40 bg-green-50"><CardContent className="p-4 text-sm text-green-900">{mentorshipMessage}</CardContent></Card>}
             <Card>
               <CardHeader>
                 <CardTitle>Mentorship Programs</CardTitle>
@@ -572,8 +603,8 @@ export function PartnershipsSponsors() {
                           </div>
                         </div>
                         <div className="flex gap-2">
-                          <Button className="flex-1">Join as Mentor</Button>
-                          <Button variant="outline" className="flex-1 bg-transparent">
+                          <Button className="flex-1" onClick={() => joinMentorship(program, "Mentor")}>Join as Mentor</Button>
+                          <Button variant="outline" className="flex-1 bg-transparent" onClick={() => joinMentorship(program, "Student")}>
                             Enroll as Student
                           </Button>
                         </div>
