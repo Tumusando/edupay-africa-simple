@@ -140,10 +140,21 @@ export function Scholarships() {
   const [selectedScholarshipId, setSelectedScholarshipId] = useState(1)
   const [applicationCountry, setApplicationCountry] = useState("")
   const [formError, setFormError] = useState("")
-  const [submittedApplications, setSubmittedApplications] = useState<{ id: number; scholarship: string; appliedDate: string; status: string; deadline: string; amount: string }[]>([])
+  const [submittedApplications, setSubmittedApplications] = useState<{ id: number; scholarship: string; appliedDate: string; status: string; deadline: string; amount: string; orderId?: string; paymentId?: string }[]>([])
 
   useEffect(() => {
     try { setSubmittedApplications(JSON.parse(localStorage.getItem("edupay-scholarship-applications") || "[]")) } catch { setSubmittedApplications([]) }
+    const onPaymentComplete = (event: Event) => {
+      const detail = (event as CustomEvent<{ serviceId?: string; paymentId?: string; orderId?: string }>).detail
+      if (detail.serviceId !== "scholarships" || !detail.orderId) return
+      setSubmittedApplications((current) => {
+        const next = current.map((application) => application.orderId === detail.orderId ? { ...application, status: "under-review", paymentId: detail.paymentId } : application)
+        try { localStorage.setItem("edupay-scholarship-applications", JSON.stringify(next)) } catch { /* Optional local application history. */ }
+        return next
+      })
+    }
+    window.addEventListener("edupay-service-payment-complete", onPaymentComplete)
+    return () => window.removeEventListener("edupay-service-payment-complete", onPaymentComplete)
   }, [])
 
   const applyFor = (scholarshipId: number) => {
@@ -156,11 +167,12 @@ export function Scholarships() {
     if (!applicationCountry) { setFormError("Choose your country before submitting the application."); return }
     setFormError("")
     const scholarship = scholarships.find((item) => item.id === selectedScholarshipId) || scholarships[0]
-    const application = { id: Date.now(), scholarship: scholarship.name, appliedDate: new Date().toLocaleDateString(), status: "under-review", deadline: scholarship.deadline, amount: scholarship.amount }
+    const orderId = `scholarship-${Date.now()}`
+    const application = { id: Date.now(), scholarship: scholarship.name, appliedDate: new Date().toLocaleDateString(), status: "awaiting-payment", deadline: scholarship.deadline, amount: scholarship.amount, orderId }
     const next = [...submittedApplications, application]
     setSubmittedApplications(next)
     try { localStorage.setItem("edupay-scholarship-applications", JSON.stringify(next)) } catch { /* Optional local application history. */ }
-    const context = { orderId: `scholarship-${application.id}`, orderName: scholarship.name, supplier: scholarship.provider, totalUsd: "2.00", totalPi: referenceUsdToPi("2.00"), routeName: "Scholarship application fee", school: scholarship.name, country: scholarship.country, price: formatUsdPi(2) }
+    const context = { orderId, orderName: scholarship.name, supplier: scholarship.provider, totalUsd: "2.00", totalPi: referenceUsdToPi("2.00"), routeName: "Scholarship application fee", school: scholarship.name, country: scholarship.country, price: formatUsdPi(2) }
     try { sessionStorage.setItem("edupay-scholarships-context", JSON.stringify(context)) } catch { /* Optional UI context only. */ }
     window.dispatchEvent(new CustomEvent("edupay-service-context-updated", { detail: { serviceId: "scholarships", context } }))
     setActiveTab("applications")
@@ -530,7 +542,7 @@ export function Scholarships() {
                   <CardContent className="pt-6">
                     <div className="flex items-start justify-between gap-3">
                       <div><h3 className="font-semibold">{app.scholarship}</h3><p className="text-sm text-muted-foreground">Applied: {app.appliedDate}</p></div>
-                      <Badge variant="secondary"><Clock className="w-3 h-3 mr-1" />Under Review</Badge>
+                      <Badge variant="secondary"><Clock className="w-3 h-3 mr-1" />{app.status === "awaiting-payment" ? "Awaiting payment" : "Under Review"}</Badge>
                     </div>
                     <p className="mt-3 text-sm"><span className="text-muted-foreground">Award range:</span> {app.amount}</p>
                   </CardContent>
