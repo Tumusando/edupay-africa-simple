@@ -64,8 +64,14 @@ export async function getPaidService(payment: PiPayment) {
   }
   if (payment.memo.startsWith("EduPay school-fee:")) return { kind: "school-fee" as const, ...await getPaidSchoolFee(payment) };
   if (payment.memo.startsWith("EduPay service:")) {
-    const service = getPaidServiceById(payment.memo.slice("EduPay service:".length));
-    if (!service || payment.memo !== serviceMemo(service) || piUnits(payment.amount) !== piUnits(service.piAmount)) {
+    // Service flows may append their own order/request ID to the stable
+    // service memo. Keep the service and amount validation, while allowing
+    // `EduPay service:scholarships:scholarship-...` to be completed.
+    const serviceId = payment.memo.slice("EduPay service:".length).split(":", 1)[0];
+    const service = getPaidServiceById(serviceId);
+    const expectedMemo = service ? serviceMemo(service) : "";
+    const validMemo = Boolean(service && (payment.memo === expectedMemo || payment.memo.startsWith(expectedMemo + ":")));
+    if (!service || !validMemo || piUnits(payment.amount) !== piUnits(service.piAmount)) {
       throw new ApiError("Payment does not match a service test price", 409);
     }
     if (PI_PAYMENT_CONFIG.network === "mainnet") throw new ApiError("Generic service checkout is not available on mainnet", 409);
