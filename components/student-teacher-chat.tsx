@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -85,7 +85,9 @@ const groupChats = [
   },
 ]
 
-const messages = [
+type ChatMessage = { id: number; sender: "teacher" | "me"; text: string; time: string; read: boolean }
+
+const messages: ChatMessage[] = [
   { id: 1, sender: "teacher", text: "Hello! How can I help you today?", time: "10:30 AM", read: true },
   {
     id: 2,
@@ -116,6 +118,32 @@ export function StudentTeacherChat() {
   const [activeTab, setActiveTab] = useState("direct")
   const [selectedConversation, setSelectedConversation] = useState(conversations[0])
   const [messageText, setMessageText] = useState("")
+  const [conversationSearch, setConversationSearch] = useState("")
+  const [teacherSearch, setTeacherSearch] = useState("")
+  const [chatMessages, setChatMessages] = useState<Record<number, ChatMessage[]>>({ 1: messages, 2: [], 3: [] })
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("edupay-chat-messages") || "null")
+      if (saved) setChatMessages(saved)
+    } catch { /* Optional local chat history. */ }
+  }, [])
+
+  const saveMessages = (next: Record<number, ChatMessage[]>) => {
+    setChatMessages(next)
+    try { localStorage.setItem("edupay-chat-messages", JSON.stringify(next)) } catch { /* Optional local chat history. */ }
+  }
+
+  const sendMessage = () => {
+    const text = messageText.trim()
+    if (!text) return
+    const nextMessage: ChatMessage = { id: Date.now(), sender: "me", text, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), read: false }
+    saveMessages({ ...chatMessages, [selectedConversation.id]: [...(chatMessages[selectedConversation.id] || []), nextMessage] })
+    setMessageText("")
+  }
+
+  const visibleConversations = conversations.filter((conversation) => `${conversation.name} ${conversation.subject} ${conversation.country}`.toLowerCase().includes(conversationSearch.toLowerCase()))
+  const visibleTeachers = conversations.filter((teacher) => `${teacher.name} ${teacher.role} ${teacher.subject} ${teacher.country}`.toLowerCase().includes(teacherSearch.toLowerCase()))
 
   return (
     <div className="container mx-auto px-4 py-6 max-w-7xl">
@@ -125,10 +153,10 @@ export function StudentTeacherChat() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-3 mb-6">
-          <TabsTrigger value="direct">Direct Messages</TabsTrigger>
-          <TabsTrigger value="groups">Study Groups</TabsTrigger>
-          <TabsTrigger value="teachers">Find Teachers</TabsTrigger>
+        <TabsList className="grid h-auto w-full grid-cols-1 gap-2 sm:grid-cols-3 mb-6">
+          <TabsTrigger value="direct" className="min-h-10 whitespace-normal py-2">Direct Messages</TabsTrigger>
+          <TabsTrigger value="groups" className="min-h-10 whitespace-normal py-2">Study Groups</TabsTrigger>
+          <TabsTrigger value="teachers" className="min-h-10 whitespace-normal py-2">Find Teachers</TabsTrigger>
         </TabsList>
 
         <TabsContent value="direct" className="space-y-6">
@@ -138,11 +166,11 @@ export function StudentTeacherChat() {
               <CardHeader className="pb-3 border-b">
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-                  <Input placeholder="Search conversations..." className="pl-9" />
+                  <Input placeholder="Search conversations..." className="pl-9" value={conversationSearch} onChange={(event) => setConversationSearch(event.target.value)} />
                 </div>
               </CardHeader>
               <CardContent className="p-0 flex-1 overflow-y-auto">
-                {conversations.map((conv) => (
+                {visibleConversations.map((conv) => (
                   <div
                     key={conv.id}
                     className={`p-4 border-b cursor-pointer hover:bg-muted/50 transition-colors ${
@@ -222,7 +250,7 @@ export function StudentTeacherChat() {
               </CardHeader>
 
               <CardContent className="flex-1 overflow-y-auto p-4 space-y-4">
-                {messages.map((msg) => (
+                {(chatMessages[selectedConversation.id] || []).map((msg) => (
                   <div key={msg.id} className={`flex ${msg.sender === "me" ? "justify-end" : "justify-start"}`}>
                     <div
                       className={`max-w-[70%] rounded-lg p-3 ${
@@ -252,10 +280,10 @@ export function StudentTeacherChat() {
 
               <div className="border-t p-4">
                 <div className="flex items-center gap-2">
-                  <Button variant="ghost" size="icon">
+                  <Button variant="ghost" size="icon" title="Attach a file">
                     <Paperclip className="w-5 h-5" />
                   </Button>
-                  <Button variant="ghost" size="icon">
+                  <Button variant="ghost" size="icon" title="Add an image">
                     <ImageIcon className="w-5 h-5" />
                   </Button>
                   <Button variant="ghost" size="icon">
@@ -265,9 +293,10 @@ export function StudentTeacherChat() {
                     placeholder="Type a message..."
                     value={messageText}
                     onChange={(e) => setMessageText(e.target.value)}
+                    onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendMessage() } }}
                     className="flex-1"
                   />
-                  <Button size="icon">
+                  <Button size="icon" onClick={sendMessage} disabled={!messageText.trim()} aria-label="Send message">
                     <Send className="w-4 h-4" />
                   </Button>
                 </div>
@@ -326,11 +355,11 @@ export function StudentTeacherChat() {
               <CardTitle>Find Teachers</CardTitle>
               <div className="relative mt-4">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-                <Input placeholder="Search by subject, name, or country..." className="pl-9" />
+                <Input placeholder="Search by subject, name, or country..." className="pl-9" value={teacherSearch} onChange={(event) => setTeacherSearch(event.target.value)} />
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
-              {conversations.map((teacher) => (
+              {visibleTeachers.map((teacher) => (
                 <div key={teacher.id} className="p-4 border rounded-lg">
                   <div className="flex items-start gap-4">
                     <div className="relative">
@@ -354,7 +383,7 @@ export function StudentTeacherChat() {
                         <Badge variant="outline">{teacher.country}</Badge>
                       </div>
                     </div>
-                    <Button size="sm">
+                    <Button size="sm" onClick={() => { setSelectedConversation(teacher); setActiveTab("direct") }}>
                       <MessageSquare className="w-4 h-4 mr-2" />
                       Message
                     </Button>
