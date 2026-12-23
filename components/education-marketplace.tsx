@@ -276,7 +276,8 @@ export function EducationMarketplace() {
   const [selectedVendor, setSelectedVendor] = useState("All vendors")
   const [selectedCountry, setSelectedCountry] = useState("All countries")
   const [orders, setOrders] = useState<MarketplaceOrder[]>([])
-  const [purchaseQuantities, setPurchaseQuantities] = useState<Record<string, number>>({})
+  const [purchaseQuantities, setPurchaseQuantities] = useState<Record<string, number | "">>({})
+  const [cartQuantityDrafts, setCartQuantityDrafts] = useState<Record<string, string>>({})
   const [pendingOrderId, setPendingOrderId] = useState<string | null>(null)
 
   useEffect(() => {
@@ -309,7 +310,7 @@ export function EducationMarketplace() {
   })
 
   const addToCart = (product: Product) => {
-    const quantity = Math.max(1, purchaseQuantities[product.id] || 1)
+    const quantity = Math.max(1, Number(purchaseQuantities[product.id]) || 1)
     const existing = cart.find((item) => item.id === product.id)
     if (existing) {
       setCart(cart.map((item) => (item.id === product.id ? { ...item, quantity: item.quantity + quantity } : item)))
@@ -324,6 +325,7 @@ export function EducationMarketplace() {
   }
 
   const updateQuantity = (productId: string, change: number) => {
+    setCartQuantityDrafts((current) => { const next = { ...current }; delete next[productId]; return next })
     setCart(
       cart
         .map((item) => (item.id === productId ? { ...item, quantity: item.quantity + change } : item))
@@ -361,7 +363,14 @@ export function EducationMarketplace() {
   const chooseCategory = (category: string) => {
     setSelectedCategory(category)
     setSelectedVendor("All vendors")
+    clearPendingCheckout()
     setActiveTab("products")
+  }
+
+  const clearPendingCheckout = () => {
+    setPendingOrderId(null)
+    try { sessionStorage.removeItem("edupay-marketplace-context") } catch { /* Optional UI context only. */ }
+    window.dispatchEvent(new CustomEvent("edupay-service-context-updated", { detail: { serviceId: "marketplace", context: null } }))
   }
 
   return (
@@ -438,7 +447,7 @@ export function EducationMarketplace() {
                 </p>
                 <div className="max-w-sm space-y-2">
                   <Label htmlFor="marketplace-country">Country</Label>
-                  <select id="marketplace-country" value={selectedCountry} onChange={(event) => setSelectedCountry(event.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+                  <select id="marketplace-country" value={selectedCountry} onChange={(event) => { setSelectedCountry(event.target.value); clearPendingCheckout(); setActiveTab("products") }} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
                     {['All countries', 'Rwanda', 'Kenya', 'Uganda', 'Tanzania'].map((country) => <option key={country} value={country}>{country}</option>)}
                   </select>
                 </div>
@@ -497,8 +506,9 @@ export function EducationMarketplace() {
                         aria-label={`Quantity for ${product.name}`}
                         type="number"
                         min="1"
-                        value={purchaseQuantities[product.id] || 1}
-                        onChange={(event) => setPurchaseQuantities((current) => ({ ...current, [product.id]: Math.max(1, Number(event.target.value) || 1) }))}
+                        value={purchaseQuantities[product.id] ?? 1}
+                        onChange={(event) => setPurchaseQuantities((current) => ({ ...current, [product.id]: event.target.value === "" ? "" : Math.max(0, Number(event.target.value) || 0) }))}
+                        onBlur={() => setPurchaseQuantities((current) => ({ ...current, [product.id]: Math.max(1, Number(current[product.id]) || 1) }))}
                         className="h-10 w-24 bg-background text-center"
                       />
                       <Button className="flex-1" onClick={() => addToCart(product)} disabled={!product.inStock}>
@@ -613,10 +623,12 @@ export function EducationMarketplace() {
                                 aria-label={`Quantity for ${item.name}`}
                                 type="number"
                                 min="1"
-                                defaultValue={item.quantity}
+                                value={cartQuantityDrafts[item.id] ?? String(item.quantity)}
+                                onChange={(event) => setCartQuantityDrafts((current) => ({ ...current, [item.id]: event.target.value }))}
                                 onBlur={(event) => {
                                   const quantity = Math.max(1, Number(event.target.value) || 1)
                                   setCart((current) => current.map((cartItem) => cartItem.id === item.id ? { ...cartItem, quantity } : cartItem))
+                                  setCartQuantityDrafts((current) => { const next = { ...current }; delete next[item.id]; return next })
                                 }}
                                 className="h-8 w-16 text-center"
                               />

@@ -28,7 +28,11 @@ export function ServiceTestCheckout({ serviceId }: { serviceId: string }) {
     };
     const onContextUpdated = (event: Event) => {
       const detail = (event as CustomEvent<{ serviceId?: string; context?: typeof context }>).detail;
-      if (detail.serviceId === serviceId && detail.context) { setContext(detail.context); setCompleted(false); }
+      if (detail.serviceId === serviceId) {
+        setContext(detail.context || null)
+        if (!detail.context) { setCompleted(false); setPaymentId(null); setMessage("") }
+        else setCompleted(false)
+      }
     };
     window.addEventListener("edupay-service-payment-complete", onPaymentComplete);
     window.addEventListener("edupay-service-context-updated", onContextUpdated);
