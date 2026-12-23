@@ -1,6 +1,7 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type FormEvent } from "react"
+import { referenceUsdToPi } from "@/lib/pricing"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -282,6 +283,10 @@ const verificationRequests = [
 export function DigitalRecords() {
   const [activeTab, setActiveTab] = useState("academic")
   const [searchQuery, setSearchQuery] = useState("")
+  const [recordType, setRecordType] = useState("Academic transcript")
+  const [institution, setInstitution] = useState("")
+  const [recipient, setRecipient] = useState("")
+  const [requestMessage, setRequestMessage] = useState("")
 
   const handleDownload = (recordId: string, title: string) => {
     alert(`Downloading: ${title}`)
@@ -301,6 +306,26 @@ export function DigitalRecords() {
     )
   }
 
+  const prepareRecordRequest = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const orderId = `records-${Date.now()}`
+    const context = {
+      orderId,
+      orderName: recordType,
+      supplier: institution || "Institution not provided",
+      totalUsd: "2.00",
+      totalPi: referenceUsdToPi("2.00"),
+      routeName: "Digital records request",
+      school: institution || "Institution not provided",
+      country: recipient || "Personal use",
+      price: `USD 2.00 · ${referenceUsdToPi("2.00")} Pi reference`,
+    }
+    try { sessionStorage.setItem("edupay-records-context", JSON.stringify(context)) } catch { /* Optional UI context only. */ }
+    window.dispatchEvent(new CustomEvent("edupay-service-context-updated", { detail: { serviceId: "records", context } }))
+    setRequestMessage("Request prepared. Continue to the Pi Testnet checkout below to submit it.")
+    document.getElementById("pi-service-checkout")?.scrollIntoView({ behavior: "smooth", block: "center" })
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-muted/20">
       <div className="container mx-auto px-4 py-8">
@@ -314,7 +339,7 @@ export function DigitalRecords() {
             Secure, blockchain-verified education documentation on GCV
           </p>
           <Badge variant="secondary" className="mt-2">
-            All records verified on Pi Network GCV
+            Test records and Pi Testnet verification flow
           </Badge>
         </div>
 
@@ -349,6 +374,41 @@ export function DigitalRecords() {
             </CardContent>
           </Card>
         </div>
+
+        <Card className="mb-6 border-primary/30 bg-primary/5">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><FileCheck className="w-5 h-5" />Request an official record</CardTitle>
+            <p className="text-sm text-muted-foreground">Choose the document you need, tell us where it should come from, then pay the Testnet processing fee.</p>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={prepareRecordRequest} className="grid gap-4 md:grid-cols-2">
+              <div>
+                <label htmlFor="record-type" className="mb-1 block text-sm font-medium">Record type</label>
+                <select id="record-type" value={recordType} onChange={(event) => setRecordType(event.target.value)} className="w-full rounded-md border bg-background p-2 text-sm">
+                  <option>Academic transcript</option>
+                  <option>Certificate or degree</option>
+                  <option>Payment receipt</option>
+                  <option>Medical record</option>
+                  <option>Attendance record</option>
+                  <option>Employment record</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="record-institution" className="mb-1 block text-sm font-medium">Issuing institution</label>
+                <Input id="record-institution" value={institution} onChange={(event) => setInstitution(event.target.value)} placeholder="School, university, clinic, or employer" required />
+              </div>
+              <div>
+                <label htmlFor="record-recipient" className="mb-1 block text-sm font-medium">Purpose or recipient</label>
+                <Input id="record-recipient" value={recipient} onChange={(event) => setRecipient(event.target.value)} placeholder="University, employer, visa, or personal use" required />
+              </div>
+              <div className="flex items-end gap-3">
+                <div className="flex-1 rounded-md border bg-background p-2 text-sm"><span className="text-muted-foreground">Processing fee:</span> <strong>USD 2.00</strong><span className="block text-xs text-muted-foreground">{referenceUsdToPi("2.00")} Pi community reference</span></div>
+                <Button type="submit">Prepare request</Button>
+              </div>
+            </form>
+            {requestMessage && <p role="status" className="mt-4 rounded-md border border-green-600/30 bg-green-50 p-3 text-sm text-green-900">{requestMessage}</p>}
+          </CardContent>
+        </Card>
 
         {/* Search */}
         <Card className="mb-6">
