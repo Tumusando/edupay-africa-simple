@@ -21,6 +21,9 @@ import {
   Navigation,
   AlertCircle,
 } from "lucide-react"
+import { referenceUsdToPi } from "@/lib/pricing"
+
+const formatMonthlyPrice = (usd: number) => `USD ${usd.toFixed(2)} · ${referenceUsdToPi(usd.toFixed(2))} Pi reference/month`
 
 const routes = [
   {
@@ -29,7 +32,7 @@ const routes = [
     school: "University of Kigali",
     stops: ["City Center", "Nyabugogo", "Kimironko", "University Campus"],
     schedule: "6:30 AM, 7:30 AM, 5:00 PM, 6:00 PM",
-    price: "π15/month",
+    price: formatMonthlyPrice(15),
     capacity: 45,
     driver: "Jean Claude",
     phone: "+250 788 123 456",
@@ -42,7 +45,7 @@ const routes = [
     school: "Westlands International School",
     stops: ["CBD", "Upper Hill", "Museum Hill", "Westlands"],
     schedule: "7:00 AM, 8:00 AM, 4:30 PM, 5:30 PM",
-    price: "π18/month",
+    price: formatMonthlyPrice(18),
     capacity: 50,
     driver: "James Mwangi",
     phone: "+254 722 456 789",
@@ -55,7 +58,7 @@ const routes = [
     school: "Makerere University",
     stops: ["Kampala Road", "Wandegeya", "Mulago", "University Gate"],
     schedule: "6:45 AM, 7:45 AM, 5:15 PM, 6:15 PM",
-    price: "π16/month",
+    price: formatMonthlyPrice(16),
     capacity: 40,
     driver: "Samuel Okello",
     phone: "+256 700 345 678",
@@ -68,7 +71,7 @@ const routes = [
     school: "University of Dar es Salaam",
     stops: ["City Center", "Kariakoo", "Msasani", "UDSM Campus"],
     schedule: "6:30 AM, 7:30 AM, 5:00 PM, 6:00 PM",
-    price: "π14/month",
+    price: formatMonthlyPrice(14),
     capacity: 48,
     driver: "Hassan Juma",
     phone: "+255 713 234 567",
@@ -96,7 +99,7 @@ const schoolBuses = [
     coverage: "Kigali Area",
     contact: "+250 788 999 888",
     rating: 4.7,
-    price: "π12/month",
+    price: formatMonthlyPrice(12),
     country: "Rwanda",
   },
   {
@@ -107,7 +110,7 @@ const schoolBuses = [
     coverage: "Nairobi Suburbs",
     contact: "+254 722 888 777",
     rating: 4.8,
-    price: "π15/month",
+    price: formatMonthlyPrice(15),
     country: "Kenya",
   },
   {
@@ -118,7 +121,7 @@ const schoolBuses = [
     coverage: "Greater Kampala",
     contact: "+256 700 777 666",
     rating: 4.9,
-    price: "π13/month",
+    price: formatMonthlyPrice(13),
     country: "Uganda",
   },
 ]
@@ -151,7 +154,7 @@ export function StudentTransport() {
           Safe, reliable, and affordable transportation for students across East Africa
         </p>
         <Badge variant="secondary" className="mt-2">
-          All transport paid in Pi on GCV
+          Transport prices shown in USD with a Pi reference
         </Badge>
       </div>
 
@@ -273,7 +276,11 @@ export function StudentTransport() {
                   </div>
                   <Button className="w-full" variant={selectedRoute === route.id ? "secondary" : "default"} onClick={() => {
                     setSelectedRoute(route.id)
-                    try { sessionStorage.setItem("edupay-transport-context", JSON.stringify({ routeId: route.id, routeName: route.name, school: route.school, country: route.country, price: route.price })) } catch { /* Optional UI context only. */ }
+                    try {
+                      const context = { routeId: route.id, routeName: route.name, school: route.school, country: route.country, price: route.price }
+                      sessionStorage.setItem("edupay-transport-context", JSON.stringify(context))
+                      window.dispatchEvent(new CustomEvent("edupay-service-context-updated", { detail: { serviceId: "transport", context } }))
+                    } catch { /* Optional UI context only. */ }
                   }}>
                     <DollarSign className="w-4 h-4 mr-2" />
                     {selectedRoute === route.id ? "Route selected" : "Select route"}

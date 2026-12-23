@@ -93,7 +93,7 @@ export function ServiceTestCheckout({ serviceId }: { serviceId: string }) {
     {message && <p role="alert" className="mt-4 rounded-md bg-muted p-3 text-sm">{message}</p>}
     {paymentId && <p className="mt-3 break-all text-xs text-muted-foreground">Payment ID: {paymentId}</p>}
     {completed ? <p className="mt-4 rounded-md border border-green-600/30 bg-green-50 p-3 text-sm text-green-900">Payment confirmed. This booking/order is closed and cannot be paid again. Check your service history for the receipt.</p>
-      : ["accommodation", "suppliers", "health", "insurance", "flights", "cross-border"].includes(serviceId) && !context ? <p className="mt-4 rounded-md border bg-muted p-3 text-sm">Choose a service item or complete its form first. The Pi payment button will appear for that selected request only.</p>
+      : ["accommodation", "suppliers", "health", "insurance", "flights", "cross-border", "transport"].includes(serviceId) && !context ? <p className="mt-4 rounded-md border bg-muted p-3 text-sm">Choose a service item or complete its form first. The Pi payment button will appear for that selected request only.</p>
       : !auth ? <button className="mt-4 rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-60" disabled={!ready || busy} onClick={connect}>{busy ? "Connecting…" : ready ? "Connect Pi to test payment" : "Preparing Pi…"}</button>
       : <button className="mt-4 rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-60" disabled={busy} onClick={pay}>{busy ? "Waiting for Pi…" : "Pay test amount with Pi"}</button>}
   </section>;
