@@ -160,6 +160,66 @@ const products: Product[] = [
     inStock: true,
     image: "/placeholder.svg?height=200&width=200",
   },
+  {
+    id: "11",
+    name: "Exercise Books Pack (100)",
+    category: "School Supplies",
+    price: 40,
+    description: "Pack of 100 durable exercise books for learners and schools",
+    vendor: "East African Publishers",
+    country: "Rwanda",
+    rating: 4.7,
+    inStock: true,
+    image: "/placeholder.svg?height=200&width=200",
+  },
+  {
+    id: "12",
+    name: "School Shoes",
+    category: "Uniforms",
+    price: 28,
+    description: "Durable black school shoes available in multiple sizes",
+    vendor: "Uniform World",
+    country: "Uganda",
+    rating: 4.6,
+    inStock: true,
+    image: "/placeholder.svg?height=200&width=200",
+  },
+  {
+    id: "13",
+    name: "Pens and Pencils Classroom Pack",
+    category: "School Supplies",
+    price: 12,
+    description: "Bulk writing set for classrooms, families, and school offices",
+    vendor: "Quality Bags Co",
+    country: "Tanzania",
+    rating: 4.5,
+    inStock: true,
+    image: "/placeholder.svg?height=200&width=200",
+  },
+  {
+    id: "14",
+    name: "Student Lunch Box",
+    category: "Student Essentials",
+    price: 16,
+    description: "Reusable lunch box for school meals and daily travel",
+    vendor: "Quality Bags Co",
+    country: "Tanzania",
+    rating: 4.6,
+    inStock: true,
+    image: "/placeholder.svg?height=200&width=200",
+  },
+  {
+    id: "15",
+    name: "Sports Uniform Set",
+    category: "Uniforms",
+    price: 32,
+    description: "School sports kit for physical education and team activities",
+    vendor: "Uniform World",
+    country: "Uganda",
+    rating: 4.5,
+    inStock: true,
+    image: "/placeholder.svg?height=200&width=200",
+  },
 ]
 
 const vendors = [
@@ -214,6 +274,7 @@ export function EducationMarketplace() {
   const [showCart, setShowCart] = useState(false)
   const [activeTab, setActiveTab] = useState("products")
   const [selectedVendor, setSelectedVendor] = useState("All vendors")
+  const [selectedCountry, setSelectedCountry] = useState("All countries")
   const [orders, setOrders] = useState<MarketplaceOrder[]>([])
 
   useEffect(() => {
@@ -232,7 +293,7 @@ export function EducationMarketplace() {
     return () => window.removeEventListener("edupay-service-payment-complete", onPaymentComplete)
   }, [])
 
-  const categories = ["All", "Textbooks", "Uniforms", "Electronics", "Lab Equipment", "Art Supplies", "Bags"]
+  const categories = ["All", "Textbooks", "Uniforms", "Electronics", "Lab Equipment", "Art Supplies", "Bags", "School Supplies", "Student Essentials"]
 
   const filteredProducts = products.filter((product) => {
     const matchesSearch =
@@ -240,7 +301,8 @@ export function EducationMarketplace() {
       product.description.toLowerCase().includes(searchQuery.toLowerCase())
     const matchesCategory = selectedCategory === "All" || product.category === selectedCategory
     const matchesVendor = selectedVendor === "All vendors" || product.vendor === selectedVendor
-    return matchesSearch && matchesCategory && matchesVendor
+    const matchesCountry = selectedCountry === "All countries" || product.country === selectedCountry
+    return matchesSearch && matchesCategory && matchesVendor && matchesCountry
   })
 
   const addToCart = (product: Product) => {
@@ -283,6 +345,7 @@ export function EducationMarketplace() {
     try { localStorage.setItem("edupay-marketplace-orders", JSON.stringify(next)) } catch { /* Optional local order history. */ }
     window.dispatchEvent(new CustomEvent("edupay-service-context-updated", { detail: { serviceId: "marketplace", context: { orderId: order.id, orderName: order.itemNames, supplier: "Education Marketplace", totalUsd: order.totalUsd, totalPi: order.totalPi } } }))
     setActiveTab("orders")
+    window.setTimeout(() => document.getElementById("pi-service-checkout")?.scrollIntoView({ behavior: "smooth", block: "center" }), 0)
   }
 
   return (
@@ -352,6 +415,12 @@ export function EducationMarketplace() {
                       {category}
                     </Button>
                   ))}
+                </div>
+                <div className="max-w-sm space-y-2">
+                  <Label htmlFor="marketplace-country">Country</Label>
+                  <select id="marketplace-country" value={selectedCountry} onChange={(event) => setSelectedCountry(event.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+                    {['All countries', 'Rwanda', 'Kenya', 'Uganda', 'Tanzania'].map((country) => <option key={country} value={country}>{country}</option>)}
+                  </select>
                 </div>
               </CardContent>
             </Card>
@@ -510,7 +579,17 @@ export function EducationMarketplace() {
                               >
                                 <Minus className="w-3 h-3" />
                               </Button>
-                              <span className="text-sm font-medium w-8 text-center">{item.quantity}</span>
+                              <Input
+                                aria-label={`Quantity for ${item.name}`}
+                                type="number"
+                                min="1"
+                                defaultValue={item.quantity}
+                                onBlur={(event) => {
+                                  const quantity = Math.max(1, Number(event.target.value) || 1)
+                                  setCart((current) => current.map((cartItem) => cartItem.id === item.id ? { ...cartItem, quantity } : cartItem))
+                                }}
+                                className="h-8 w-16 text-center"
+                              />
                               <Button
                                 variant="outline"
                                 size="sm"
