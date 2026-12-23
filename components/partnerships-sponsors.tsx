@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -32,10 +32,23 @@ import {
   GraduationCap,
   UserPlus,
 } from "lucide-react"
+import { referenceUsdToPi } from "@/lib/pricing"
+
+const formatUsdPi = (usd: number) => `USD ${usd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · ${referenceUsdToPi(usd.toFixed(2))} Pi reference`
 
 export function PartnershipsSponsors() {
   const [activeTab, setActiveTab] = useState("browse")
   const [searchQuery, setSearchQuery] = useState("")
+  const [selectedPackage, setSelectedPackage] = useState("")
+  const [applications, setApplications] = useState<{ id: number; type: string; name: string; status: string; funding: string; applied: string }[]>([])
+
+  const saveApplication = (application: { id: number; type: string; name: string; status: string; funding: string; applied: string }) => {
+    setApplications((current) => {
+      const next = [...current, application]
+      try { localStorage.setItem("edupay-partnership-applications", JSON.stringify(next)) } catch { /* Optional local application history. */ }
+      return next
+    })
+  }
 
   const sponsors = [
     {
@@ -45,7 +58,7 @@ export function PartnershipsSponsors() {
       country: "Kenya",
       focus: "Technology & STEM Education",
       studentsSupported: 850,
-      fundingAmount: "π50,000",
+      fundingAmount: formatUsdPi(50000),
       rating: 4.9,
       description: "Supporting technology education across East Africa with scholarships, equipment, and training.",
       contact: "info@techforedu.org",
@@ -59,7 +72,7 @@ export function PartnershipsSponsors() {
       country: "Regional",
       focus: "General Education",
       studentsSupported: 2400,
-      fundingAmount: "π120,000",
+      fundingAmount: formatUsdPi(120000),
       rating: 4.8,
       description:
         "Regional partnership providing scholarships and school infrastructure across all East African countries.",
@@ -74,7 +87,7 @@ export function PartnershipsSponsors() {
       country: "Rwanda",
       focus: "Vocational Training",
       studentsSupported: 1200,
-      fundingAmount: "π80,000",
+      fundingAmount: formatUsdPi(80000),
       rating: 4.7,
       description: "Government initiative supporting TVET and vocational education programs in Rwanda.",
       contact: "info@rsdf.gov.rw",
@@ -88,7 +101,7 @@ export function PartnershipsSponsors() {
       country: "Uganda",
       focus: "Women in Technology",
       studentsSupported: 650,
-      fundingAmount: "π45,000",
+      fundingAmount: formatUsdPi(45000),
       rating: 5.0,
       description: "Empowering young women to pursue careers in science, technology, engineering, and mathematics.",
       contact: "hello@wistem.ug",
@@ -102,7 +115,7 @@ export function PartnershipsSponsors() {
       country: "Global",
       focus: "Higher Education",
       studentsSupported: 3200,
-      fundingAmount: "π200,000",
+      fundingAmount: formatUsdPi(200000),
       rating: 4.9,
       description: "International scholarship program for African students pursuing university education worldwide.",
       contact: "apply@globaledupartners.org",
@@ -116,7 +129,7 @@ export function PartnershipsSponsors() {
       country: "Tanzania",
       focus: "Youth Development",
       studentsSupported: 980,
-      fundingAmount: "π60,000",
+      fundingAmount: formatUsdPi(60000),
       rating: 4.6,
       description: "Corporate social responsibility program supporting secondary and tertiary education in Tanzania.",
       contact: "info@tye.co.tz",
@@ -124,6 +137,12 @@ export function PartnershipsSponsors() {
       active: true,
     },
   ]
+
+  const filteredSponsors = sponsors.filter((sponsor) => `${sponsor.name} ${sponsor.focus} ${sponsor.country}`.toLowerCase().includes(searchQuery.toLowerCase()))
+
+  useEffect(() => {
+    try { setApplications(JSON.parse(localStorage.getItem("edupay-partnership-applications") || "[]")) } catch { setApplications([]) }
+  }, [])
 
   const partnerships = [
     {
@@ -168,14 +187,14 @@ export function PartnershipsSponsors() {
     {
       id: 1,
       name: "Bronze Sponsor",
-      amount: "π5,000",
+      amount: formatUsdPi(5000),
       benefits: ["Support 5 students", "Logo on website", "Quarterly impact reports", "Certificate of appreciation"],
       color: "bg-orange-100 border-orange-300",
     },
     {
       id: 2,
       name: "Silver Sponsor",
-      amount: "π15,000",
+      amount: formatUsdPi(15000),
       benefits: [
         "Support 15 students",
         "Featured logo on website",
@@ -188,7 +207,7 @@ export function PartnershipsSponsors() {
     {
       id: 3,
       name: "Gold Sponsor",
-      amount: "π30,000",
+      amount: formatUsdPi(30000),
       benefits: [
         "Support 35 students",
         "Premium website placement",
@@ -202,7 +221,7 @@ export function PartnershipsSponsors() {
     {
       id: 4,
       name: "Platinum Sponsor",
-      amount: "π50,000+",
+      amount: `${formatUsdPi(50000)}+`,
       benefits: [
         "Support 50+ students",
         "Named scholarship program",
@@ -245,7 +264,7 @@ export function PartnershipsSponsors() {
 
   const impactMetrics = {
     totalStudentsSupported: 12500,
-    totalFunding: "π850,000",
+    totalFunding: formatUsdPi(850000),
     activeSponsors: 45,
     graduationRate: "94%",
     employmentRate: "87%",
@@ -298,14 +317,14 @@ export function PartnershipsSponsors() {
 
       <div className="container mx-auto px-4 py-8">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 lg:grid-cols-7 lg:w-auto lg:inline-grid gap-1">
-            <TabsTrigger value="browse">Browse</TabsTrigger>
-            <TabsTrigger value="packages">Packages</TabsTrigger>
-            <TabsTrigger value="partnerships">Partnerships</TabsTrigger>
-            <TabsTrigger value="mentorship">Mentorship</TabsTrigger>
-            <TabsTrigger value="impact">Impact</TabsTrigger>
-            <TabsTrigger value="apply">Apply</TabsTrigger>
-            <TabsTrigger value="my-applications">My Apps</TabsTrigger>
+          <TabsList className="grid h-auto w-full grid-cols-2 gap-2 md:grid-cols-4 lg:grid-cols-7 lg:w-auto lg:inline-grid">
+            <TabsTrigger value="browse" className="min-h-10 whitespace-normal py-2">Browse</TabsTrigger>
+            <TabsTrigger value="packages" className="min-h-10 whitespace-normal py-2">Packages</TabsTrigger>
+            <TabsTrigger value="partnerships" className="min-h-10 whitespace-normal py-2">Partnerships</TabsTrigger>
+            <TabsTrigger value="mentorship" className="min-h-10 whitespace-normal py-2">Mentorship</TabsTrigger>
+            <TabsTrigger value="impact" className="min-h-10 whitespace-normal py-2">Impact</TabsTrigger>
+            <TabsTrigger value="apply" className="min-h-10 whitespace-normal py-2">Apply</TabsTrigger>
+            <TabsTrigger value="my-applications" className="min-h-10 whitespace-normal py-2">My Apps</TabsTrigger>
           </TabsList>
 
           {/* ... existing browse tab code ... */}
@@ -330,7 +349,7 @@ export function PartnershipsSponsors() {
                 </div>
 
                 <div className="grid gap-4">
-                  {sponsors.map((sponsor) => (
+                  {filteredSponsors.map((sponsor) => (
                     <Card key={sponsor.id} className="border-2">
                       <CardHeader>
                         <div className="flex items-start justify-between">
@@ -399,7 +418,7 @@ export function PartnershipsSponsors() {
                           </div>
                         </div>
 
-                        <Button className="w-full">Apply for Sponsorship</Button>
+                        <Button className="w-full" onClick={() => { setSelectedPackage(sponsor.name); setActiveTab("apply") }}>Apply for Sponsorship</Button>
                       </CardContent>
                     </Card>
                   ))}
@@ -436,7 +455,7 @@ export function PartnershipsSponsors() {
                             </div>
                           ))}
                         </div>
-                        <Button className="w-full">Choose This Package</Button>
+                        <Button className="w-full" onClick={() => { setSelectedPackage(pkg.name); setActiveTab("apply") }}>Choose This Package</Button>
                       </CardContent>
                     </Card>
                   ))}
@@ -718,10 +737,17 @@ export function PartnershipsSponsors() {
                 <CardDescription>Submit your application to connect with sponsors and funding partners</CardDescription>
               </CardHeader>
               <CardContent>
-                <form className="space-y-6">
+                <form className="space-y-6" onSubmit={(event) => {
+                  event.preventDefault()
+                  const form = new FormData(event.currentTarget)
+                  saveApplication({ id: Date.now(), type: String(form.get("applicationType") || "Application"), name: String(form.get("name") || "Applicant"), status: "Submitted", funding: String(form.get("funding") || "Not specified"), applied: new Date().toLocaleDateString() })
+                  setActiveTab("my-applications")
+                  event.currentTarget.reset()
+                }}>
+                  {selectedPackage && <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">Selected sponsor/package: <strong>{selectedPackage}</strong></div>}
                   <div className="space-y-2">
                     <Label htmlFor="applicant-type">Application Type</Label>
-                    <Select>
+                    <Select name="applicationType">
                       <SelectTrigger id="applicant-type">
                         <SelectValue placeholder="Select type" />
                       </SelectTrigger>
@@ -737,11 +763,11 @@ export function PartnershipsSponsors() {
                   <div className="grid md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="full-name">Full Name / Institution Name</Label>
-                      <Input id="full-name" placeholder="Enter name" />
+                      <Input id="full-name" name="name" required placeholder="Enter name" />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="email">Email Address</Label>
-                      <Input id="email" type="email" placeholder="your@email.com" />
+                      <Input id="email" name="email" type="email" required placeholder="your@email.com" />
                     </div>
                   </div>
 
@@ -792,8 +818,8 @@ export function PartnershipsSponsors() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="funding-needed">Funding Amount Needed (in Pi)</Label>
-                    <Input id="funding-needed" placeholder="e.g., π5000" />
+                    <Label htmlFor="funding-needed">Funding Amount Needed (USD)</Label>
+                    <Input id="funding-needed" name="funding" placeholder="e.g., USD 5,000" />
                   </div>
 
                   <div className="space-y-2">
@@ -828,14 +854,14 @@ export function PartnershipsSponsors() {
                       <div>
                         <p className="font-medium text-sm mb-1">Application Fee</p>
                         <p className="text-sm text-muted-foreground leading-relaxed">
-                          Application processing fee: <span className="font-bold text-primary">π2</span> (paid on GCV)
+                          Application processing fee: <span className="font-bold text-primary">{formatUsdPi(2)}</span>
                         </p>
                       </div>
                     </div>
                   </div>
 
                   <Button type="submit" className="w-full" size="lg">
-                    Submit Application (Pay π2 on GCV)
+                    Submit Application
                   </Button>
                 </form>
               </CardContent>
@@ -850,6 +876,20 @@ export function PartnershipsSponsors() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
+                  {applications.map((application) => (
+                    <Card key={application.id} className="border-2 border-primary/40">
+                      <CardHeader>
+                        <div className="flex items-start justify-between gap-3">
+                          <div><CardTitle className="text-base mb-2">{application.type}</CardTitle><p className="text-sm text-muted-foreground">{application.name}</p></div>
+                          <Badge><Clock className="w-3 h-3 mr-1" />{application.status}</Badge>
+                        </div>
+                      </CardHeader>
+                      <CardContent className="space-y-2 text-sm">
+                        <p><span className="text-muted-foreground">Applied:</span> {application.applied}</p>
+                        <p><span className="text-muted-foreground">Funding requested:</span> {application.funding}</p>
+                      </CardContent>
+                    </Card>
+                  ))}
                   <Card className="border-2">
                     <CardHeader>
                       <div className="flex items-start justify-between">
