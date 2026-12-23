@@ -276,6 +276,8 @@ export function EducationMarketplace() {
   const [selectedVendor, setSelectedVendor] = useState("All vendors")
   const [selectedCountry, setSelectedCountry] = useState("All countries")
   const [orders, setOrders] = useState<MarketplaceOrder[]>([])
+  const [purchaseQuantities, setPurchaseQuantities] = useState<Record<string, number>>({})
+  const [pendingOrderId, setPendingOrderId] = useState<string | null>(null)
 
   useEffect(() => {
     try { setOrders(JSON.parse(localStorage.getItem("edupay-marketplace-orders") || "[]")) } catch { setOrders([]) }
@@ -286,6 +288,7 @@ export function EducationMarketplace() {
         const next = current.map((order) => order.id === detail.orderId ? { ...order, status: "completed" as const, paymentId: detail.paymentId } : order)
         try { localStorage.setItem("edupay-marketplace-orders", JSON.stringify(next)) } catch { /* Optional local order history. */ }
         setCart([])
+        setPendingOrderId(null)
         return next
       })
     }
@@ -306,12 +309,14 @@ export function EducationMarketplace() {
   })
 
   const addToCart = (product: Product) => {
+    const quantity = Math.max(1, purchaseQuantities[product.id] || 1)
     const existing = cart.find((item) => item.id === product.id)
     if (existing) {
-      setCart(cart.map((item) => (item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item)))
+      setCart(cart.map((item) => (item.id === product.id ? { ...item, quantity: item.quantity + quantity } : item)))
     } else {
-      setCart([...cart, { ...product, quantity: 1 }])
+      setCart([...cart, { ...product, quantity }])
     }
+    setPurchaseQuantities((current) => ({ ...current, [product.id]: 1 }))
   }
 
   const removeFromCart = (productId: string) => {
@@ -331,6 +336,10 @@ export function EducationMarketplace() {
 
   const reviewOrder = () => {
     if (!cart.length) return
+    if (pendingOrderId) {
+      document.getElementById("pi-service-checkout")?.scrollIntoView({ behavior: "smooth", block: "center" })
+      return
+    }
     const order: MarketplaceOrder = {
       id: `marketplace-${Date.now()}`,
       itemNames: cart.map((item) => `${item.name} x${item.quantity}`).join(", "),
@@ -344,8 +353,15 @@ export function EducationMarketplace() {
     try { sessionStorage.setItem("edupay-marketplace-context", JSON.stringify({ orderId: order.id, orderName: order.itemNames, supplier: "Education Marketplace", totalUsd: order.totalUsd, totalPi: order.totalPi })) } catch { /* Optional UI context only. */ }
     try { localStorage.setItem("edupay-marketplace-orders", JSON.stringify(next)) } catch { /* Optional local order history. */ }
     window.dispatchEvent(new CustomEvent("edupay-service-context-updated", { detail: { serviceId: "marketplace", context: { orderId: order.id, orderName: order.itemNames, supplier: "Education Marketplace", totalUsd: order.totalUsd, totalPi: order.totalPi } } }))
-    setActiveTab("orders")
+    setPendingOrderId(order.id)
+    setActiveTab("cart")
     window.setTimeout(() => document.getElementById("pi-service-checkout")?.scrollIntoView({ behavior: "smooth", block: "center" }), 0)
+  }
+
+  const chooseCategory = (category: string) => {
+    setSelectedCategory(category)
+    setSelectedVendor("All vendors")
+    setActiveTab("products")
   }
 
   return (
@@ -410,12 +426,16 @@ export function EducationMarketplace() {
                       key={category}
                       variant={selectedCategory === category ? "default" : "outline"}
                       size="sm"
-                      onClick={() => setSelectedCategory(category)}
+                      onClick={() => chooseCategory(category)}
                     >
                       {category}
                     </Button>
                   ))}
                 </div>
+                <p className="text-sm text-muted-foreground">
+                  {selectedCategory === "All" ? "Showing all student essentials" : `Showing ${selectedCategory} products`}
+                  {selectedVendor !== "All vendors" ? ` from ${selectedVendor}` : ""}.
+                </p>
                 <div className="max-w-sm space-y-2">
                   <Label htmlFor="marketplace-country">Country</Label>
                   <select id="marketplace-country" value={selectedCountry} onChange={(event) => setSelectedCountry(event.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
@@ -472,10 +492,20 @@ export function EducationMarketplace() {
                       </Badge>
                     </div>
 
-                    <Button className="w-full" onClick={() => addToCart(product)} disabled={!product.inStock}>
-                      <Plus className="w-4 h-4 mr-2" />
-                      Add to Cart
-                    </Button>
+                    <div className="flex gap-2">
+                      <Input
+                        aria-label={`Quantity for ${product.name}`}
+                        type="number"
+                        min="1"
+                        value={purchaseQuantities[product.id] || 1}
+                        onChange={(event) => setPurchaseQuantities((current) => ({ ...current, [product.id]: Math.max(1, Number(event.target.value) || 1) }))}
+                        className="h-10 w-24 bg-background text-center"
+                      />
+                      <Button className="flex-1" onClick={() => addToCart(product)} disabled={!product.inStock}>
+                        <Plus className="w-4 h-4 mr-2" />
+                        Add to Cart
+                      </Button>
+                    </div>
                   </CardContent>
                 </Card>
               ))}
@@ -640,8 +670,9 @@ export function EducationMarketplace() {
                     </div>
 
                     <Button className="w-full" size="lg" onClick={reviewOrder}>
-                      Review order & checkout with Pi
+                      {pendingOrderId ? "Continue to Pi payment" : "Review order & checkout with Pi"}
                     </Button>
+                    {pendingOrderId && <p className="rounded-md border border-primary/30 bg-primary/5 p-3 text-sm">Order prepared. The Pi payment button is shown below this marketplace. Click it to continue.</p>}
                   </CardContent>
                 </Card>
               </>
