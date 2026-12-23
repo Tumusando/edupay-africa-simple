@@ -336,7 +336,7 @@ export function DigitalRecords() {
             <h1 className="text-3xl md:text-4xl font-bold">Digital Records</h1>
           </div>
           <p className="text-muted-foreground text-lg max-w-2xl mx-auto text-pretty">
-            Secure, blockchain-verified education documentation on GCV
+            Secure education documentation and verification requests
           </p>
           <Badge variant="secondary" className="mt-2">
             Test records and Pi Testnet verification flow
@@ -349,28 +349,28 @@ export function DigitalRecords() {
             <CardContent className="pt-6 text-center">
               <FileText className="w-8 h-8 text-primary mx-auto mb-2" />
               <p className="text-2xl font-bold">{academicRecords.length}</p>
-              <p className="text-sm text-muted-foreground">Academic Records</p>
+              <p className="whitespace-nowrap text-xs text-muted-foreground sm:text-sm">Academic Records</p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="pt-6 text-center">
               <Award className="w-8 h-8 text-primary mx-auto mb-2" />
               <p className="text-2xl font-bold">{certificates.length + awardsAchievements.length}</p>
-              <p className="text-sm text-muted-foreground">Certificates & Awards</p>
+              <p className="whitespace-nowrap text-xs text-muted-foreground sm:text-sm">Certificates & Awards</p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="pt-6 text-center">
               <Wallet className="w-8 h-8 text-primary mx-auto mb-2" />
               <p className="text-2xl font-bold">{paymentRecords.length}</p>
-              <p className="text-sm text-muted-foreground">Payment Records</p>
+              <p className="whitespace-nowrap text-xs text-muted-foreground sm:text-sm">Payment Records</p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="pt-6 text-center">
               <Shield className="w-8 h-8 text-primary mx-auto mb-2" />
               <p className="text-2xl font-bold">{verificationRequests.length}</p>
-              <p className="text-sm text-muted-foreground">Verifications</p>
+              <p className="whitespace-nowrap text-xs text-muted-foreground sm:text-sm">Verifications</p>
             </CardContent>
           </Card>
         </div>
