@@ -20,9 +20,14 @@ import {
   Search,
   Filter,
 } from "lucide-react"
+import { referenceUsdToPi } from "@/lib/pricing"
+
+const formatUsdPi = (usd: number) => usd === 0 ? "USD 0.00 · 0 Pi reference" : `USD ${usd.toFixed(2)} · ${referenceUsdToPi(usd.toFixed(2))} Pi reference`
 
 export function PayrollSystem() {
   const [activeTab, setActiveTab] = useState("overview")
+  const [searchQuery, setSearchQuery] = useState("")
+  const [selectedRun, setSelectedRun] = useState(false)
 
   // Sample staff data
   const staffMembers = [
@@ -90,17 +95,26 @@ export function PayrollSystem() {
   ]
 
   const totalMonthly = staffMembers.reduce((sum, staff) => sum + staff.salary, 0)
+  const visibleStaff = staffMembers.filter((staff) => `${staff.name} ${staff.role}`.toLowerCase().includes(searchQuery.toLowerCase()))
+
+  const preparePayrollPayment = () => {
+    const context = { orderId: `payroll-${Date.now()}`, orderName: "Monthly staff payroll", supplier: "School Payroll Administration", totalUsd: totalMonthly.toFixed(2), totalPi: referenceUsdToPi(totalMonthly.toFixed(2)), routeName: "Payroll cycle", school: "School administration", country: "East Africa", price: formatUsdPi(totalMonthly) }
+    try { sessionStorage.setItem("edupay-payroll-context", JSON.stringify(context)) } catch { /* Optional UI context only. */ }
+    window.dispatchEvent(new CustomEvent("edupay-service-context-updated", { detail: { serviceId: "payroll", context } }))
+    setSelectedRun(true)
+    window.setTimeout(() => document.getElementById("pi-service-checkout")?.scrollIntoView({ behavior: "smooth", block: "center" }), 0)
+  }
 
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-6 max-w-6xl">
         <div className="mb-6">
           <h1 className="text-3xl font-bold mb-2">Payroll Management System</h1>
-          <p className="text-muted-foreground">Manage staff salaries and payments using Pi on GCV</p>
+          <p className="text-muted-foreground">Manage staff salaries, approvals and Pi payroll payments for schools</p>
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-5 h-auto">
+          <TabsList className="grid h-auto w-full grid-cols-2 gap-2 sm:grid-cols-5">
             <TabsTrigger value="overview" className="flex-col gap-1 py-2">
               <TrendingUp className="w-4 h-4" />
               <span className="text-xs">Overview</span>
@@ -132,9 +146,9 @@ export function PayrollSystem() {
                 <CardContent>
                   <div className="flex items-center gap-2">
                     <DollarSign className="w-5 h-5 text-primary" />
-                    <span className="text-2xl font-bold">π{totalMonthly}</span>
+                    <span className="text-right text-xl font-bold">{formatUsdPi(totalMonthly)}</span>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1">Paid in Pi on GCV</p>
+                  <p className="text-xs text-muted-foreground mt-1">Salary budget reference</p>
                 </CardContent>
               </Card>
 
@@ -174,7 +188,7 @@ export function PayrollSystem() {
                   <CheckCircle className="w-5 h-5 text-green-600" />
                   <div className="flex-1">
                     <p className="font-medium text-sm">January 2026 Payroll Completed</p>
-                    <p className="text-xs text-muted-foreground">π{totalMonthly} paid to 6 staff members</p>
+                    <p className="text-xs text-muted-foreground">{formatUsdPi(totalMonthly)} paid to 6 staff members</p>
                   </div>
                   <Badge variant="secondary" className="bg-green-100 text-green-700">
                     Paid
@@ -221,7 +235,7 @@ export function PayrollSystem() {
                 <div className="flex gap-2">
                   <div className="relative flex-1">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input placeholder="Search staff..." className="pl-9" />
+                    <Input placeholder="Search staff..." className="pl-9" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} />
                   </div>
                   <Button variant="outline" size="icon">
                     <Filter className="w-4 h-4" />
@@ -229,7 +243,7 @@ export function PayrollSystem() {
                 </div>
 
                 <div className="space-y-2">
-                  {staffMembers.map((staff) => (
+                  {visibleStaff.map((staff) => (
                     <Card key={staff.id} className="bg-muted/50">
                       <CardContent className="p-4">
                         <div className="flex items-start justify-between gap-4">
@@ -238,7 +252,7 @@ export function PayrollSystem() {
                             <p className="text-sm text-muted-foreground">{staff.role}</p>
                             <div className="flex gap-4 mt-2 text-xs">
                               <span className="flex items-center gap-1">
-                                <DollarSign className="w-3 h-3" />π{staff.salary}/month
+                                <DollarSign className="w-3 h-3" />{formatUsdPi(staff.salary)}/month
                               </span>
                               <span className="flex items-center gap-1">
                                 <Clock className="w-3 h-3" />
@@ -287,20 +301,20 @@ export function PayrollSystem() {
                     </div>
                     <div className="flex justify-between text-sm">
                       <span>Base Salaries:</span>
-                      <span className="font-semibold">π{totalMonthly}</span>
+                      <span className="font-semibold">{formatUsdPi(totalMonthly)}</span>
                     </div>
                     <div className="flex justify-between text-sm">
                       <span>Bonuses:</span>
-                      <span className="font-semibold">π0</span>
+                      <span className="font-semibold">{formatUsdPi(0)}</span>
                     </div>
                     <div className="flex justify-between text-sm">
                       <span>Deductions:</span>
-                      <span className="font-semibold">π0</span>
+                      <span className="font-semibold">{formatUsdPi(0)}</span>
                     </div>
                     <div className="h-px bg-border my-2" />
                     <div className="flex justify-between font-bold">
                       <span>Total Payment:</span>
-                      <span className="text-primary text-lg">π{totalMonthly}</span>
+                      <span className="text-right text-primary text-lg">{formatUsdPi(totalMonthly)}</span>
                     </div>
                   </div>
 
@@ -311,12 +325,12 @@ export function PayrollSystem() {
                 </div>
 
                 <div className="space-y-3">
-                  <Button className="w-full" size="lg">
+                  <Button className="w-full" size="lg" onClick={preparePayrollPayment}>
                     <DollarSign className="w-4 h-4 mr-2" />
-                    Process Payment with Pi on GCV
+                    {selectedRun ? "Payroll prepared — continue to Pi payment" : "Prepare payroll payment"}
                   </Button>
                   <p className="text-xs text-center text-muted-foreground">
-                    All staff will receive their salary via Pi cryptocurrency on GCV network
+                    Review and approve the payroll before confirming the Pi Testnet payment.
                   </p>
                 </div>
               </CardContent>
@@ -338,7 +352,7 @@ export function PayrollSystem() {
                           <p className="text-sm text-muted-foreground">{record.staff} staff members</p>
                         </div>
                         <div className="text-right">
-                          <p className="font-bold text-primary">π{record.totalPaid}</p>
+                          <p className="text-right text-sm font-bold text-primary">{formatUsdPi(record.totalPaid)}</p>
                           <Badge variant="secondary" className="bg-green-100 text-green-700 mt-1">
                             {record.status}
                           </Badge>
