@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -27,13 +27,16 @@ import {
   TrendingUp,
   AlertCircle,
 } from "lucide-react"
+import { referenceUsdToPi } from "@/lib/pricing"
+
+const formatUsdPi = (usd: number) => `USD ${usd.toFixed(2)} · ${referenceUsdToPi(usd.toFixed(2))} Pi reference`
 
 const scholarships = [
   {
     id: 1,
     name: "Pi Network Education Grant",
     provider: "Pi Foundation",
-    amount: "π500 - π2,000",
+    amount: `${formatUsdPi(500)} – ${formatUsdPi(2000)}`,
     deadline: "March 31, 2024",
     country: "All East Africa",
     level: "Undergraduate",
@@ -46,7 +49,7 @@ const scholarships = [
     id: 2,
     name: "Women in STEM Scholarship",
     provider: "African Tech Foundation",
-    amount: "π1,500 - π3,000",
+    amount: `${formatUsdPi(1500)} – ${formatUsdPi(3000)}`,
     deadline: "April 15, 2024",
     country: "Rwanda, Kenya, Uganda",
     level: "Undergraduate",
@@ -59,7 +62,7 @@ const scholarships = [
     id: 3,
     name: "Master's Research Scholarship",
     provider: "East Africa Research Council",
-    amount: "π3,000 - π5,000",
+    amount: `${formatUsdPi(3000)} – ${formatUsdPi(5000)}`,
     deadline: "May 20, 2024",
     country: "All East Africa",
     level: "Master's",
@@ -72,7 +75,7 @@ const scholarships = [
     id: 4,
     name: "TVET Skills Development Fund",
     provider: "Workforce Development Initiative",
-    amount: "π300 - π800",
+    amount: `${formatUsdPi(300)} – ${formatUsdPi(800)}`,
     deadline: "February 28, 2024",
     country: "Rwanda, Tanzania",
     level: "TVET",
@@ -85,7 +88,7 @@ const scholarships = [
     id: 5,
     name: "PhD Innovation Fellowship",
     provider: "Global Education Partners",
-    amount: "π5,000 - π10,000",
+    amount: `${formatUsdPi(5000)} – ${formatUsdPi(10000)}`,
     deadline: "June 30, 2024",
     country: "All East Africa",
     level: "PhD",
@@ -98,7 +101,7 @@ const scholarships = [
     id: 6,
     name: "Refugee Education Support",
     provider: "UNHCR Education Initiative",
-    amount: "π400 - π1,200",
+    amount: `${formatUsdPi(400)} – ${formatUsdPi(1200)}`,
     deadline: "Ongoing",
     country: "All East Africa",
     level: "All Levels",
@@ -123,7 +126,7 @@ const myApplications = [
     appliedDate: "Jan 10, 2024",
     status: "approved",
     deadline: "April 15, 2024",
-    amount: "π1,800",
+    amount: formatUsdPi(1800),
   },
 ]
 
@@ -134,6 +137,30 @@ export function Scholarships() {
   const [selectedLevel, setSelectedLevel] = useState("all")
   const [selectedCategory, setSelectedCategory] = useState("all")
   const [expandedScholarship, setExpandedScholarship] = useState<number | null>(null)
+  const [selectedScholarshipId, setSelectedScholarshipId] = useState(1)
+  const [submittedApplications, setSubmittedApplications] = useState<{ id: number; scholarship: string; appliedDate: string; status: string; deadline: string; amount: string }[]>([])
+
+  useEffect(() => {
+    try { setSubmittedApplications(JSON.parse(localStorage.getItem("edupay-scholarship-applications") || "[]")) } catch { setSubmittedApplications([]) }
+  }, [])
+
+  const applyFor = (scholarshipId: number) => {
+    setSelectedScholarshipId(scholarshipId)
+    setActiveTab("apply")
+  }
+
+  const submitApplication = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const scholarship = scholarships.find((item) => item.id === selectedScholarshipId) || scholarships[0]
+    const application = { id: Date.now(), scholarship: scholarship.name, appliedDate: new Date().toLocaleDateString(), status: "under-review", deadline: scholarship.deadline, amount: scholarship.amount }
+    const next = [...submittedApplications, application]
+    setSubmittedApplications(next)
+    try { localStorage.setItem("edupay-scholarship-applications", JSON.stringify(next)) } catch { /* Optional local application history. */ }
+    const context = { orderId: `scholarship-${application.id}`, orderName: scholarship.name, supplier: scholarship.provider, totalUsd: "2.00", totalPi: referenceUsdToPi("2.00"), routeName: "Scholarship application fee", school: scholarship.name, country: scholarship.country, price: formatUsdPi(2) }
+    try { sessionStorage.setItem("edupay-scholarships-context", JSON.stringify(context)) } catch { /* Optional UI context only. */ }
+    window.dispatchEvent(new CustomEvent("edupay-service-context-updated", { detail: { serviceId: "scholarships", context } }))
+    setActiveTab("applications")
+  }
 
   const filteredScholarships = scholarships.filter((scholarship) => {
     const matchesSearch =
@@ -156,11 +183,11 @@ export function Scholarships() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-4 mb-8">
-          <TabsTrigger value="browse">Browse</TabsTrigger>
-          <TabsTrigger value="apply">Apply</TabsTrigger>
-          <TabsTrigger value="applications">My Applications</TabsTrigger>
-          <TabsTrigger value="resources">Resources</TabsTrigger>
+        <TabsList className="grid h-auto w-full grid-cols-2 gap-2 mb-8 sm:grid-cols-4">
+          <TabsTrigger value="browse" className="min-h-10 whitespace-normal py-2">Browse</TabsTrigger>
+          <TabsTrigger value="apply" className="min-h-10 whitespace-normal py-2">Apply</TabsTrigger>
+          <TabsTrigger value="applications" className="min-h-10 whitespace-normal py-2">My Applications</TabsTrigger>
+          <TabsTrigger value="resources" className="min-h-10 whitespace-normal py-2">Resources</TabsTrigger>
         </TabsList>
 
         <TabsContent value="browse" className="space-y-6">
@@ -319,7 +346,7 @@ export function Scholarships() {
                     >
                       {expandedScholarship === scholarship.id ? "Show Less" : "View Details"}
                     </Button>
-                    <Button size="sm" className="flex-1" onClick={() => setActiveTab("apply")}>
+                    <Button size="sm" className="flex-1" onClick={() => applyFor(scholarship.id)}>
                       Apply Now
                     </Button>
                   </div>
@@ -336,14 +363,16 @@ export function Scholarships() {
               <CardDescription>Complete the form below to apply for a scholarship</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
+              <form className="space-y-6" onSubmit={submitApplication}>
+              <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">Selected scholarship: <strong>{scholarships.find((item) => item.id === selectedScholarshipId)?.name}</strong></div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="fullName">Full Name *</Label>
-                  <Input id="fullName" placeholder="Enter your full name" className="mt-1" />
+                  <Input id="fullName" name="fullName" required placeholder="Enter your full name" className="mt-1" />
                 </div>
                 <div>
                   <Label htmlFor="email">Email Address *</Label>
-                  <Input id="email" type="email" placeholder="your.email@example.com" className="mt-1" />
+                  <Input id="email" name="email" type="email" required placeholder="your.email@example.com" className="mt-1" />
                 </div>
               </div>
 
@@ -354,7 +383,7 @@ export function Scholarships() {
                 </div>
                 <div>
                   <Label htmlFor="country">Country *</Label>
-                  <Select>
+                  <Select value={String(selectedScholarshipId)} onValueChange={(value) => setSelectedScholarshipId(Number(value))}>
                     <SelectTrigger id="country" className="mt-1">
                       <SelectValue placeholder="Select country" />
                     </SelectTrigger>
@@ -469,16 +498,17 @@ export function Scholarships() {
                   <div className="flex-1">
                     <h4 className="font-semibold text-sm mb-1">Application Fee</h4>
                     <p className="text-sm text-muted-foreground mb-2">
-                      A processing fee of π2 is required to submit your application, paid via Pi on GCV.
+                      A processing fee of {formatUsdPi(2)} is shown as a reference. Payment is handled through Pi Testnet checkout.
                     </p>
-                    <Badge variant="secondary">Pay π2 on GCV</Badge>
+                    <Badge variant="secondary">Pi Testnet application payment</Badge>
                   </div>
                 </div>
               </div>
 
-              <Button className="w-full" size="lg">
+              <Button type="submit" className="w-full" size="lg">
                 Submit Application
               </Button>
+              </form>
             </CardContent>
           </Card>
         </TabsContent>
@@ -490,6 +520,17 @@ export function Scholarships() {
               <CardDescription>Track the status of your scholarship applications</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              {submittedApplications.map((app) => (
+                <Card key={app.id} className="border-primary/40">
+                  <CardContent className="pt-6">
+                    <div className="flex items-start justify-between gap-3">
+                      <div><h3 className="font-semibold">{app.scholarship}</h3><p className="text-sm text-muted-foreground">Applied: {app.appliedDate}</p></div>
+                      <Badge variant="secondary"><Clock className="w-3 h-3 mr-1" />Under Review</Badge>
+                    </div>
+                    <p className="mt-3 text-sm"><span className="text-muted-foreground">Award range:</span> {app.amount}</p>
+                  </CardContent>
+                </Card>
+              ))}
               {myApplications.map((app) => (
                 <Card key={app.id}>
                   <CardContent className="pt-6">
@@ -526,7 +567,7 @@ export function Scholarships() {
                       {app.amount && (
                         <div>
                           <div className="text-xs text-muted-foreground mb-1">Award Amount</div>
-                          <div className="font-medium text-sm text-green-600">{app.amount}</div>
+                            <div className="text-right text-sm font-medium text-green-600">{app.amount}</div>
                         </div>
                       )}
                     </div>
@@ -626,7 +667,7 @@ export function Scholarships() {
                   <div className="text-sm text-muted-foreground">Scholarships awarded in 2023</div>
                 </div>
                 <div className="bg-muted/50 rounded-lg p-4">
-                  <div className="text-3xl font-bold text-primary mb-1">π3.2M</div>
+                  <div className="text-right text-2xl font-bold text-primary mb-1">{formatUsdPi(3200000)}</div>
                   <div className="text-sm text-muted-foreground">Total funding distributed</div>
                 </div>
                 <div className="bg-muted/50 rounded-lg p-4">
