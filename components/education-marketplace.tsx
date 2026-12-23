@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -8,6 +8,9 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { ShoppingCart, Search, Star, Plus, Minus, X, Package, Store, TrendingUp } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { referenceUsdToPi } from "@/lib/pricing"
+
+const formatUsdPi = (usd: number) => `USD ${usd.toFixed(2)} · ${referenceUsdToPi(usd.toFixed(2))} Pi reference`
 
 interface Product {
   id: string
@@ -24,6 +27,16 @@ interface Product {
 
 interface CartItem extends Product {
   quantity: number
+}
+
+interface MarketplaceOrder {
+  id: string
+  itemNames: string
+  totalUsd: string
+  totalPi: string
+  status: "awaiting_payment" | "completed"
+  paymentId?: string
+  createdAt: string
 }
 
 const products: Product[] = [
@@ -199,6 +212,25 @@ export function EducationMarketplace() {
   const [selectedCategory, setSelectedCategory] = useState("All")
   const [cart, setCart] = useState<CartItem[]>([])
   const [showCart, setShowCart] = useState(false)
+  const [activeTab, setActiveTab] = useState("products")
+  const [selectedVendor, setSelectedVendor] = useState("All vendors")
+  const [orders, setOrders] = useState<MarketplaceOrder[]>([])
+
+  useEffect(() => {
+    try { setOrders(JSON.parse(localStorage.getItem("edupay-marketplace-orders") || "[]")) } catch { setOrders([]) }
+    const onPaymentComplete = (event: Event) => {
+      const detail = (event as CustomEvent<{ serviceId?: string; paymentId?: string; orderId?: string }>).detail
+      if (detail.serviceId !== "marketplace" || !detail.orderId) return
+      setOrders((current) => {
+        const next = current.map((order) => order.id === detail.orderId ? { ...order, status: "completed" as const, paymentId: detail.paymentId } : order)
+        try { localStorage.setItem("edupay-marketplace-orders", JSON.stringify(next)) } catch { /* Optional local order history. */ }
+        setCart([])
+        return next
+      })
+    }
+    window.addEventListener("edupay-service-payment-complete", onPaymentComplete)
+    return () => window.removeEventListener("edupay-service-payment-complete", onPaymentComplete)
+  }, [])
 
   const categories = ["All", "Textbooks", "Uniforms", "Electronics", "Lab Equipment", "Art Supplies", "Bags"]
 
@@ -207,7 +239,8 @@ export function EducationMarketplace() {
       product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       product.description.toLowerCase().includes(searchQuery.toLowerCase())
     const matchesCategory = selectedCategory === "All" || product.category === selectedCategory
-    return matchesSearch && matchesCategory
+    const matchesVendor = selectedVendor === "All vendors" || product.vendor === selectedVendor
+    return matchesSearch && matchesCategory && matchesVendor
   })
 
   const addToCart = (product: Product) => {
@@ -234,6 +267,24 @@ export function EducationMarketplace() {
   const cartTotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0)
   const cartItemCount = cart.reduce((sum, item) => sum + item.quantity, 0)
 
+  const reviewOrder = () => {
+    if (!cart.length) return
+    const order: MarketplaceOrder = {
+      id: `marketplace-${Date.now()}`,
+      itemNames: cart.map((item) => `${item.name} x${item.quantity}`).join(", "),
+      totalUsd: (cartTotal + 5).toFixed(2),
+      totalPi: referenceUsdToPi((cartTotal + 5).toFixed(2)),
+      status: "awaiting_payment",
+      createdAt: new Date().toLocaleString(),
+    }
+    const next = [...orders, order]
+    setOrders(next)
+    try { sessionStorage.setItem("edupay-marketplace-context", JSON.stringify({ orderId: order.id, orderName: order.itemNames, supplier: "Education Marketplace", totalUsd: order.totalUsd, totalPi: order.totalPi })) } catch { /* Optional UI context only. */ }
+    try { localStorage.setItem("edupay-marketplace-orders", JSON.stringify(next)) } catch { /* Optional local order history. */ }
+    window.dispatchEvent(new CustomEvent("edupay-service-context-updated", { detail: { serviceId: "marketplace", context: { orderId: order.id, orderName: order.itemNames, supplier: "Education Marketplace", totalUsd: order.totalUsd, totalPi: order.totalPi } } }))
+    setActiveTab("orders")
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-8">
@@ -242,7 +293,7 @@ export function EducationMarketplace() {
             <h1 className="text-3xl md:text-4xl font-bold mb-2">Education Marketplace</h1>
             <p className="text-muted-foreground">Everything students and schools need</p>
             <Badge variant="secondary" className="mt-2">
-              All payments in Pi on GCV
+              Prices shown in USD with a Pi reference
             </Badge>
           </div>
           <Button variant="default" size="lg" className="relative" onClick={() => setShowCart(!showCart)}>
@@ -256,20 +307,21 @@ export function EducationMarketplace() {
           </Button>
         </div>
 
-        <Tabs defaultValue="products" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="products">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="grid h-auto w-full grid-cols-2 gap-2 sm:grid-cols-4">
+            <TabsTrigger value="products" className="min-h-10 whitespace-normal py-2">
               <Package className="w-4 h-4 mr-2" />
               Products
             </TabsTrigger>
-            <TabsTrigger value="vendors">
+            <TabsTrigger value="vendors" className="min-h-10 whitespace-normal py-2">
               <Store className="w-4 h-4 mr-2" />
               Vendors
             </TabsTrigger>
-            <TabsTrigger value="cart">
+            <TabsTrigger value="cart" className="min-h-10 whitespace-normal py-2">
               <ShoppingCart className="w-4 h-4 mr-2" />
               My Cart ({cartItemCount})
             </TabsTrigger>
+            <TabsTrigger value="orders" className="min-h-10 whitespace-normal py-2">My Orders ({orders.length})</TabsTrigger>
           </TabsList>
 
           <TabsContent value="products" className="space-y-6">
@@ -289,6 +341,7 @@ export function EducationMarketplace() {
                 </div>
 
                 <div className="flex gap-2 flex-wrap">
+                  <Button variant={selectedVendor === "All vendors" ? "default" : "outline"} size="sm" onClick={() => setSelectedVendor("All vendors")}>All vendors</Button>
                   {categories.map((category) => (
                     <Button
                       key={category}
@@ -322,7 +375,7 @@ export function EducationMarketplace() {
                         </Badge>
                       </div>
                       <div className="text-right shrink-0">
-                        <div className="text-2xl font-bold text-primary">π{product.price}</div>
+                        <div className="text-right text-sm font-bold text-primary">{formatUsdPi(product.price)}</div>
                         <div className="flex items-center gap-1 text-xs">
                           <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
                           <span>{product.rating}</span>
@@ -408,7 +461,7 @@ export function EducationMarketplace() {
                       </div>
                     </div>
 
-                    <Button variant="outline" className="w-full bg-transparent">
+                    <Button variant="outline" className="w-full bg-transparent" onClick={() => { setSelectedVendor(vendor.name); setSelectedCategory("All"); setActiveTab("products") }}>
                       <TrendingUp className="w-4 h-4 mr-2" />
                       View Products
                     </Button>
@@ -467,7 +520,7 @@ export function EducationMarketplace() {
                                 <Plus className="w-3 h-3" />
                               </Button>
                             </div>
-                            <span className="text-lg font-bold text-primary">π{item.price * item.quantity}</span>
+                            <span className="text-right text-sm font-bold text-primary">{formatUsdPi(item.price * item.quantity)}</span>
                           </div>
                         </div>
 
@@ -487,33 +540,49 @@ export function EducationMarketplace() {
                     <div className="space-y-2">
                       <div className="flex justify-between text-sm">
                         <span className="text-muted-foreground">Subtotal:</span>
-                        <span className="font-medium">π{cartTotal}</span>
+                        <span className="font-medium">{formatUsdPi(cartTotal)}</span>
                       </div>
                       <div className="flex justify-between text-sm">
                         <span className="text-muted-foreground">Delivery:</span>
-                        <span className="font-medium">π5</span>
+                        <span className="font-medium">{formatUsdPi(5)}</span>
                       </div>
                       <div className="border-t pt-2 flex justify-between">
                         <span className="font-bold">Total:</span>
-                        <span className="text-2xl font-bold text-primary">π{cartTotal + 5}</span>
+                        <span className="text-right text-lg font-bold text-primary">{formatUsdPi(cartTotal + 5)}</span>
                       </div>
                     </div>
 
                     <div className="bg-muted/50 rounded-lg p-4 space-y-2">
                       <p className="text-sm font-medium">Payment Method:</p>
-                      <Badge variant="default">Pi on GCV Network</Badge>
+                      <Badge variant="default">Pi payment with USD + Pi reference</Badge>
                       <p className="text-xs text-muted-foreground mt-2">
-                        Secure blockchain payment • Instant confirmation
+                        Review the order and confirm through Pi Testnet checkout.
                       </p>
                     </div>
 
-                    <Button className="w-full" size="lg">
-                      Checkout with Pi
+                    <Button className="w-full" size="lg" onClick={reviewOrder}>
+                      Review order & checkout with Pi
                     </Button>
                   </CardContent>
                 </Card>
               </>
             )}
+          </TabsContent>
+
+          <TabsContent value="orders" className="space-y-4">
+            {orders.length === 0 ? (
+              <Card><CardContent className="py-12 text-center"><p className="text-muted-foreground">No marketplace orders yet</p></CardContent></Card>
+            ) : orders.map((order) => (
+              <Card key={order.id} className={order.status === "completed" ? "border-green-600/40" : "border-amber-500/40"}>
+                <CardHeader><CardTitle className="text-lg">{order.itemNames}</CardTitle></CardHeader>
+                <CardContent className="space-y-2 text-sm">
+                  <p>Total: {formatUsdPi(Number(order.totalUsd))}</p>
+                  <p>Created: {order.createdAt}</p>
+                  <Badge>{order.status === "completed" ? "Paid / completed" : "Awaiting Pi payment"}</Badge>
+                  {order.paymentId && <p className="break-all text-xs text-muted-foreground">Payment ID: {order.paymentId}</p>}
+                </CardContent>
+              </Card>
+            ))}
           </TabsContent>
         </Tabs>
       </div>

@@ -166,20 +166,20 @@ export function StudentTransport() {
       </Card>}
 
       <Tabs defaultValue="routes" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4 max-w-2xl">
-          <TabsTrigger value="routes">
+        <TabsList className="grid h-auto w-full grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 max-w-3xl">
+          <TabsTrigger value="routes" className="min-h-10 whitespace-normal py-2">
             <Bus className="w-4 h-4 mr-2" />
             Routes
           </TabsTrigger>
-          <TabsTrigger value="school-buses">
+          <TabsTrigger value="school-buses" className="min-h-10 whitespace-normal py-2">
             <MapPin className="w-4 h-4 mr-2" />
             School Buses
           </TabsTrigger>
-          <TabsTrigger value="tracking">
+          <TabsTrigger value="tracking" className="min-h-10 whitespace-normal py-2">
             <Navigation className="w-4 h-4 mr-2" />
             Live Tracking
           </TabsTrigger>
-          <TabsTrigger value="my-passes">
+          <TabsTrigger value="my-passes" className="min-h-10 whitespace-normal py-2">
             <CheckCircle2 className="w-4 h-4 mr-2" />
             My Passes
           </TabsTrigger>
