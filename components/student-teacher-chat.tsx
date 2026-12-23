@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -121,6 +121,7 @@ export function StudentTeacherChat() {
   const [conversationSearch, setConversationSearch] = useState("")
   const [teacherSearch, setTeacherSearch] = useState("")
   const [chatMessages, setChatMessages] = useState<Record<number, ChatMessage[]>>({ 1: messages, 2: [], 3: [] })
+  const messagesEndRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     try {
@@ -138,12 +139,25 @@ export function StudentTeacherChat() {
     const text = messageText.trim()
     if (!text) return
     const nextMessage: ChatMessage = { id: Date.now(), sender: "me", text, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), read: false }
-    saveMessages({ ...chatMessages, [selectedConversation.id]: [...(chatMessages[selectedConversation.id] || []), nextMessage] })
+    const next = { ...chatMessages, [selectedConversation.id]: [...(chatMessages[selectedConversation.id] || []), nextMessage] }
+    saveMessages(next)
     setMessageText("")
+    window.setTimeout(() => {
+      const reply: ChatMessage = { id: Date.now() + 1, sender: "teacher", text: "Thanks for your message. I have received it and will reply with guidance shortly.", time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), read: true }
+      setChatMessages((current) => {
+        const updated = { ...current, [selectedConversation.id]: [...(current[selectedConversation.id] || []), reply] }
+        try { localStorage.setItem("edupay-chat-messages", JSON.stringify(updated)) } catch { /* Optional local chat history. */ }
+        return updated
+      })
+    }, 900)
   }
 
   const visibleConversations = conversations.filter((conversation) => `${conversation.name} ${conversation.subject} ${conversation.country}`.toLowerCase().includes(conversationSearch.toLowerCase()))
   const visibleTeachers = conversations.filter((teacher) => `${teacher.name} ${teacher.role} ${teacher.subject} ${teacher.country}`.toLowerCase().includes(teacherSearch.toLowerCase()))
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
+  }, [selectedConversation.id, chatMessages])
 
   return (
     <div className="container mx-auto px-4 py-6 max-w-7xl">
@@ -160,7 +174,7 @@ export function StudentTeacherChat() {
         </TabsList>
 
         <TabsContent value="direct" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 h-[600px]">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 min-h-[760px] lg:h-[calc(100vh-190px)] lg:min-h-[680px]">
             {/* Conversations List */}
             <Card className="lg:col-span-1 overflow-hidden flex flex-col">
               <CardHeader className="pb-3 border-b">
@@ -216,7 +230,7 @@ export function StudentTeacherChat() {
             </Card>
 
             {/* Chat Window */}
-            <Card className="lg:col-span-2 overflow-hidden flex flex-col">
+            <Card className="lg:col-span-2 overflow-hidden flex min-h-[620px] flex-col shadow-sm">
               <CardHeader className="pb-3 border-b">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
@@ -249,15 +263,15 @@ export function StudentTeacherChat() {
                 </div>
               </CardHeader>
 
-              <CardContent className="flex-1 overflow-y-auto p-4 space-y-4">
+              <CardContent className="flex-1 overflow-y-auto bg-muted/20 p-5 space-y-5">
                 {(chatMessages[selectedConversation.id] || []).map((msg) => (
                   <div key={msg.id} className={`flex ${msg.sender === "me" ? "justify-end" : "justify-start"}`}>
                     <div
-                      className={`max-w-[70%] rounded-lg p-3 ${
+                      className={`max-w-[85%] rounded-2xl px-4 py-3 shadow-sm ${
                         msg.sender === "me" ? "bg-primary text-primary-foreground" : "bg-muted"
                       }`}
                     >
-                      <p className="text-sm">{msg.text}</p>
+                      <p className="text-[15px] leading-relaxed">{msg.text}</p>
                       <div className="flex items-center justify-end gap-1 mt-1">
                         <span
                           className={`text-xs ${
@@ -276,10 +290,11 @@ export function StudentTeacherChat() {
                     </div>
                   </div>
                 ))}
+                <div ref={messagesEndRef} />
               </CardContent>
 
-              <div className="border-t p-4">
-                <div className="flex items-center gap-2">
+              <div className="border-t bg-background p-4">
+                <div className="flex items-end gap-2">
                   <Button variant="ghost" size="icon" title="Attach a file">
                     <Paperclip className="w-5 h-5" />
                   </Button>
@@ -289,12 +304,13 @@ export function StudentTeacherChat() {
                   <Button variant="ghost" size="icon">
                     <Smile className="w-5 h-5" />
                   </Button>
-                  <Input
+                  <textarea
                     placeholder="Type a message..."
                     value={messageText}
                     onChange={(e) => setMessageText(e.target.value)}
                     onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendMessage() } }}
-                    className="flex-1"
+                    rows={2}
+                    className="min-h-12 flex-1 resize-none rounded-xl border border-input bg-background px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-primary"
                   />
                   <Button size="icon" onClick={sendMessage} disabled={!messageText.trim()} aria-label="Send message">
                     <Send className="w-4 h-4" />
