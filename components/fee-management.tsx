@@ -50,6 +50,7 @@ export function FeeManagement() {
   const [paymentsEnabled, setPaymentsEnabled] = useState(false);
   const [lastReceipt, setLastReceipt] = useState<string | null>(null);
   const [pending, setPending] = useState<Record<string, string>>({});
+  const [accountPendingPaymentIds, setAccountPendingPaymentIds] = useState<string[]>([]);
   const refresh = async (token: string) => {
     const data = await piRequest("/api/school-fees", token);
     setInvoices(data.invoices); setPaymentsEnabled(data.paymentsEnabled);
@@ -59,7 +60,7 @@ export function FeeManagement() {
     lock.current = true; setBusy(true); setMessage("");
     try {
       const session = await connectPi();
-      setAuth(session); await refresh(session.accessToken);
+      setAuth(session); setAccountPendingPaymentIds(session.pendingPaymentIds); await refresh(session.accessToken);
       setMessage(session.recoveryErrors.length
         ? session.recoveryErrors.join(" ") + (session.pendingPaymentIds.length ? " Payment ID: " + session.pendingPaymentIds.join(", ") : "")
         : "Pi connected. Your assigned invoices are ready.");
@@ -74,6 +75,7 @@ export function FeeManagement() {
       if (data.status === "completed" || data.status === "cancelled") {
         forgetPayment(auth.user.uid, id);
         setPending(current => Object.fromEntries(Object.entries(current).filter(([, value]) => value !== id)));
+        setAccountPendingPaymentIds(current => current.filter(value => value !== id));
       }
       if (data.status === "completed") setLastReceipt(id);
       setMessage(data.status === "completed" ? "Pi payment confirmed. Your invoice has been updated." :
@@ -163,6 +165,11 @@ export function FeeManagement() {
       <strong>You are offline.</strong><p>Pi payments need an internet connection. Any invoice details still on screen may be out of date. If a payment was interrupted, reconnect and check it before paying again. No automatic payment will be sent when you reconnect.</p>
     </div>}
     {message && <p role="alert" className="mt-5 rounded-lg border bg-muted p-4">{message}</p>}
+    {accountPendingPaymentIds.length > 0 && <div role="status" className="mt-5 rounded-lg border border-amber-500 bg-amber-50 p-4 text-amber-950">
+      <strong>Pending Pi payment needs attention</strong>
+      <p className="mt-1 text-sm">Pi allows one unfinished payment at a time for this app account. Check or cancel the payment below; after it is completed or cancelled, you can pay another learner, another fee category, or an installment.</p>
+      <div className="mt-3 flex flex-wrap gap-2">{accountPendingPaymentIds.map(id => <Button key={id} size="sm" disabled={busy || !online} onClick={() => check(id)}>Check payment</Button>)}</div>
+    </div>}
     {!auth ? <Card className="mt-6"><CardHeader><CardTitle>Connect your Pi account</CardTitle></CardHeader><CardContent>
       <p className="mb-4 text-muted-foreground">Only invoices assigned to your Pi account are visible. You will never be asked for your wallet passphrase.</p>
       <Button onClick={connect} disabled={busy || !online || !payerFlow}>{busy ? "Connecting…" : "Connect with Pi"}</Button>
@@ -229,7 +236,8 @@ export function FeeManagement() {
                   onChange={e => { setAmounts(current => ({ ...current, [invoice.invoiceNumber]: e.target.value })); setAccepted(false); }} />
                 <span className="mt-1 block">School-approved partial payments. Maximum: {invoice.balancePiAmount} Pi. The rest remains due.</span>
               </label> : <p className="text-sm">This invoice requires the full remaining balance.</p>}
-              <Button disabled={busy || !online || !payerFlow || !accepted || !paymentsEnabled} onClick={() => pay(invoice)}>{busy ? "Please wait..." : "Review & pay with Pi"}</Button>
+              <Button disabled={busy || !online || !payerFlow || !accepted || !paymentsEnabled} onClick={() => pay(invoice)}>{busy ? "Please wait..." : "Pay with Pi"}</Button>
+              {!accepted && <p className="text-xs text-muted-foreground">Confirm the student, school and amount using the checkbox at the bottom of the page to enable Pay with Pi.</p>}
             </div>}
           <Button variant="outline" className="mt-4 block" disabled={busy || !online} onClick={() => showQr(invoice.invoiceNumber)}>Show invoice QR</Button>
           {qrImages[invoice.invoiceNumber] && <div className="mt-4 rounded-lg border p-4">
