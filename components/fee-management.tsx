@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { FEE_CATEGORIES, feeCategoryLabel } from "@/lib/fee-categories";
+import { feeCategoryLabel } from "@/lib/fee-categories";
 import { useEffect, useRef, useState } from "react";
 import { Wallet, FileText, ArrowLeft, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -35,7 +35,6 @@ export function FeeManagement() {
     }
     return false;
   };
-  const [category, setCategory] = useState("all");
   const [studentCode, setStudentCode] = useState("");
   const [amounts, setAmounts] = useState<Record<string,string>>({});
   const [selectedInvoice, setSelectedInvoice] = useState<string | null>(null);
@@ -158,7 +157,7 @@ export function FeeManagement() {
         </label>)}
       </div>
       {payerFlow && <p className="mt-3 text-sm">{payerFlows[payerFlow].guidance}</p>}
-      {payerFlow !== "student" && <p className="mt-2 rounded-md border border-primary/30 bg-primary/5 p-3 text-sm">{payerFlow === "parent" ? "A parent/guardian may pay invoices for multiple assigned children." : "A sponsor may pay invoices for multiple assigned learners."} Each student number and fee category is a separate invoice; paying tuition does not block uniform, transport or another learner's invoice.</p>}
+      {payerFlow !== "student" && <p className="mt-2 rounded-md border border-primary/30 bg-primary/5 p-3 text-sm">{payerFlow === "parent" ? "A parent/guardian may pay school-fee invoices for multiple assigned children." : "A sponsor may pay school-fee invoices for multiple assigned learners."} This page is only for school fees / tuition. Uniform, transport, meals and other services are paid from their own service pages.</p>}
       <p className="mt-2 text-xs text-muted-foreground">This choice guides your visit. Only invoices authorized by the school for your Pi account are accessible; choosing a role does not grant access to another learner.</p>
     </fieldset>
     {!online && <div role="status" className="mt-5 rounded-lg border border-amber-500 p-4">
@@ -189,20 +188,12 @@ export function FeeManagement() {
         <p className="mt-2 text-sm">Use the unique code supplied by the school. Only invoices assigned to your Pi account can appear.</p>
         {!!studentCode && <Button variant="link" onClick={() => setStudentCode("")}>Show all assigned learners</Button>}
         {studentCode && !invoices.some(i => i.studentCode === studentCode) && <p role="status">No assigned invoice matches this code. Check the code or ask the school to confirm your payer assignment.</p>}
-        <div className="mt-3 flex flex-wrap gap-2">{Array.from(new Map(invoices.filter(i => i.studentCode).map(i => [i.studentCode!,i])).values()).map(i =>
+        <div className="mt-3 flex flex-wrap gap-2">{Array.from(new Map(invoices.filter(i => i.feeCategory === "tuition" && i.studentCode).map(i => [i.studentCode!,i])).values()).map(i =>
           <Button key={i.studentCode} variant="outline" onClick={() => { setStudentCode(i.studentCode!); setSelectedInvoice(null); setAccepted(false); }}>{i.studentName} / {i.schoolName}</Button>)}</div>
       </section>
-      {!invoices.length && <Card className="mt-6"><CardContent className="pt-6"><h2 className="font-semibold">No invoices assigned yet</h2><p className="mt-2 text-muted-foreground">Ask your participating school to issue an invoice for your Pi account. EduPay does not create a bill from a student ID entered by a payer.</p></CardContent></Card>}
-      {selectedInvoice && <div className="mt-5 rounded-lg border p-4"><p>{invoices.some(invoice => invoice.invoiceNumber === selectedInvoice) ? "Showing your scanned invoice." : "This invoice is not assigned to your Pi account. Ask the school to check the payer assignment."}</p><Button variant="link" onClick={() => setSelectedInvoice(null)}>Show all my invoices</Button></div>}
-      <label className="mt-5 block font-semibold">What would you like to pay?
-        <select className="mt-2 block w-full rounded border bg-background p-3" value={category} onChange={e => { setCategory(e.target.value); setAccepted(false); }}>
-          <option value="all">All school charges</option>
-          {Object.entries(FEE_CATEGORIES).map(([value,label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-      </label>
-      {category !== "all" && !invoices.some(i => i.feeCategory === category && (!studentCode || i.studentCode === studentCode) && (!selectedInvoice || i.invoiceNumber === selectedInvoice)) &&
-        <p className="mt-3 text-sm">No assigned invoice for this charge in the current view. Ask the school to issue one; selecting a charge does not create a bill.</p>}
-      <div className="mt-6 space-y-4">{invoices.filter(invoice => (!selectedInvoice || invoice.invoiceNumber === selectedInvoice) && (!studentCode || invoice.studentCode === studentCode) && (category === "all" || invoice.feeCategory === category)).map(invoice => {
+      {!invoices.some(invoice => invoice.feeCategory === "tuition") && <Card className="mt-6"><CardContent className="pt-6"><h2 className="font-semibold">No school-fee invoice assigned yet</h2><p className="mt-2 text-muted-foreground">Ask the participating school to issue a school fees / tuition invoice for this Pi account. Other EduPay services are separate and do not appear here.</p></CardContent></Card>}
+      {selectedInvoice && <div className="mt-5 rounded-lg border p-4"><p>{invoices.some(invoice => invoice.invoiceNumber === selectedInvoice && invoice.feeCategory === "tuition") ? "Showing your school-fee invoice." : "This is not an assigned school-fee invoice. Ask the school to check the payer assignment."}</p><Button variant="link" onClick={() => setSelectedInvoice(null)}>Show all school-fee invoices</Button></div>}
+      <div className="mt-6 space-y-4">{invoices.filter(invoice => invoice.feeCategory === "tuition" && (!selectedInvoice || invoice.invoiceNumber === selectedInvoice) && (!studentCode || invoice.studentCode === studentCode)).map(invoice => {
         const id = invoice.pendingPaymentId || pending[invoice.invoiceNumber];
         return <Card key={invoice.invoiceNumber}><CardHeader>
           <p className="text-sm text-muted-foreground">{invoice.schoolName} · {invoice.invoiceNumber}</p>
@@ -222,7 +213,7 @@ export function FeeManagement() {
           {invoice.status === "paid" ? <div className="mt-4 rounded-md border border-green-600/40 bg-green-50 p-3 text-green-950">
             <strong>Invoice already paid — no second payment is allowed.</strong>
             <p className="mt-1">This school charge was completed in Pi for {invoice.studentName} ({invoice.studentId}). Changing Student, Parent/guardian or Sponsor does not create another charge.</p>
-            <p className="mt-1">For a different charge, ask the school to issue a separate invoice with its own student number and fee category.</p>
+            <p className="mt-1">For uniform, transport, meals or another EduPay service, leave this page and use that service’s own page. Do not pay it from this tuition invoice.</p>
             <p className="mt-1">{invoice.schoolAcknowledgedAt ? "Acknowledged by the school." : "Awaiting school acknowledgement."}</p>
           </div> :
             id ? <div className="mt-4 space-y-3"><p className="break-all text-sm">Pending payment: {id}</p><div className="flex flex-wrap gap-3">
