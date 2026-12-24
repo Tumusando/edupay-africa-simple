@@ -443,12 +443,12 @@ export function DigitalRecords() {
 
           {/* Academic Records Tab */}
           <TabsContent value="academic" className="space-y-4">
-            <div className="flex items-center justify-between mb-4">
+            <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <h2 className="text-xl font-semibold flex items-center gap-2">
                 <FileText className="w-5 h-5" />
                 Academic Records
               </h2>
-              <Badge>{academicRecords.length} records</Badge>
+              <Badge className="w-fit whitespace-nowrap">{academicRecords.length} records</Badge>
             </div>
 
             {academicRecords.map((record) => (
