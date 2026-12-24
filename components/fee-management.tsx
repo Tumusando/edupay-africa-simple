@@ -162,6 +162,10 @@ export function FeeManagement({ view = "payable" }: { view?: "payable" | "paid" 
     <Link href="/" className="inline-flex items-center gap-2 text-sm text-primary"><ArrowLeft size={16} /> EduPay Africa</Link>
     <div className="mt-8 flex items-center gap-3"><Wallet className="text-primary" size={32} /><h1 className="text-3xl font-bold">School fees</h1></div>
     <p className="mt-3 text-muted-foreground">View your school-issued invoices, pay with Pi, and keep your payment receipts.</p>
+    <nav aria-label="School fee invoice views" className="mt-5 flex flex-wrap gap-3 rounded-lg border bg-muted/30 p-3 text-sm">
+      <Link className={view === "payable" ? "rounded-md bg-primary px-3 py-2 text-primary-foreground" : "rounded-md px-3 py-2 text-primary underline"} href="/fees">Invoices to pay</Link>
+      <Link className={view === "paid" ? "rounded-md bg-primary px-3 py-2 text-primary-foreground" : "rounded-md px-3 py-2 text-primary underline"} href="/fees/paid">Paid invoices</Link>
+    </nav>
     <p className="mt-4 rounded-lg border p-3 text-sm">{PI_PAYMENT_CONFIG.network === "mainnet" ? "Pi Mainnet" : "Test environment — " + PI_PAYMENT_CONFIG.network + ". Test payments do not settle real school fees."}</p>
     <fieldset className="mt-6" disabled={busy}>
       <legend className="font-semibold">Who are you paying for?</legend>
