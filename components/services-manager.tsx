@@ -349,7 +349,7 @@ export function ServicesManager() {
                       <p className="text-xs text-primary font-medium mt-1">{service.id === "transport" ? "Routes, passes & Pi test checkout available" : "Open for product testing"}</p>
                     </div>
                   </div>
-                  <Button variant="ghost" size="sm" className="shrink-0 ml-2">
+                  <Button variant="ghost" size="sm" className="shrink-0 ml-2" onClick={(event) => { event.stopPropagation(); toggleService(service.id) }}>
                     {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                   </Button>
                 </div>

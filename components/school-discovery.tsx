@@ -515,7 +515,7 @@ export function SchoolDiscovery() {
                         <Button className="flex-1" size="sm" onClick={() => openApplication(school.id)}>
                           Request admission information
                         </Button>
-                        <Button variant="outline" size="sm">
+                        <Button variant="outline" size="sm" onClick={() => window.location.assign(`mailto:${school.email}`)}>
                           <MessageSquare className="w-4 h-4 mr-2" />
                           Contact School
                         </Button>

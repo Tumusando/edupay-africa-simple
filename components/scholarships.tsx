@@ -485,9 +485,7 @@ export function Scholarships() {
                         <div className="font-medium text-sm">Academic Transcript</div>
                         <div className="text-xs text-muted-foreground">PDF, max 5MB</div>
                       </div>
-                      <Button size="sm" variant="outline">
-                        Upload
-                      </Button>
+                      <Input type="file" accept=".pdf" className="max-w-[180px]" aria-label="Upload academic transcript" />
                     </div>
                   </div>
                   <div className="border-2 border-dashed rounded-lg p-4 hover:border-primary transition-colors cursor-pointer">
@@ -497,9 +495,7 @@ export function Scholarships() {
                         <div className="font-medium text-sm">Recommendation Letter</div>
                         <div className="text-xs text-muted-foreground">PDF, max 5MB</div>
                       </div>
-                      <Button size="sm" variant="outline">
-                        Upload
-                      </Button>
+                      <Input type="file" accept=".pdf" className="max-w-[180px]" aria-label="Upload recommendation letter" />
                     </div>
                   </div>
                   <div className="border-2 border-dashed rounded-lg p-4 hover:border-primary transition-colors cursor-pointer">
@@ -509,9 +505,7 @@ export function Scholarships() {
                         <div className="font-medium text-sm">ID / Passport Copy</div>
                         <div className="text-xs text-muted-foreground">PDF/Image, max 2MB</div>
                       </div>
-                      <Button size="sm" variant="outline">
-                        Upload
-                      </Button>
+                      <Input type="file" accept=".pdf,.jpg,.jpeg,.png" className="max-w-[180px]" aria-label="Upload ID or passport" />
                     </div>
                   </div>
                 </div>
@@ -748,7 +742,7 @@ export function Scholarships() {
                     </SelectContent>
                   </Select>
                   <Input placeholder="Your GPA (e.g. 3.5)" />
-                  <Button className="w-full">Check Eligibility</Button>
+                  <Button className="w-full" onClick={() => setActiveTab("browse")}>Browse eligible scholarships</Button>
                 </div>
               </CardContent>
             </Card>
