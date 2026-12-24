@@ -239,7 +239,7 @@ export function FlightTickets() {
                     </select>
                   </div>
                 </div>
-                <Button className="w-full mt-6" size="lg">
+                <Button className="w-full mt-6" size="lg" onClick={() => document.getElementById("popular-routes")?.scrollIntoView({ behavior: "smooth" })}>
                   <Search className="w-4 h-4 mr-2" />
                   Search Flights
                 </Button>
@@ -248,7 +248,7 @@ export function FlightTickets() {
 
             <div>
               <h3 className="text-xl font-semibold mb-4">Popular Routes for Students</h3>
-              <div className="grid gap-4">
+              <div id="popular-routes" className="grid gap-4">
                 {popularRoutes.map((route) => (
                   <Card key={route.id} className="hover:border-primary transition-colors">
                     <CardContent className="p-4">
@@ -327,7 +327,7 @@ export function FlightTickets() {
                         <div className="text-right">
                           <div className="text-xl font-bold text-primary">USD {booking.priceUsd.toFixed(2)}</div>
                           <div className="text-xs text-muted-foreground">{referenceUsdToPi(booking.priceUsd.toFixed(2))} Pi GCV reference</div>
-                          <Button variant="outline" size="sm" className="mt-2 bg-transparent">
+                          <Button variant="outline" size="sm" className="mt-2 bg-transparent" onClick={() => setActiveTab("bookings")}>
                             View Details
                           </Button>
                         </div>
@@ -451,7 +451,7 @@ export function FlightTickets() {
                         <span>Automatically receive discounts on all eligible flights</span>
                       </li>
                     </ol>
-                    <Button className="w-full mt-4">Verify Student Status</Button>
+                    <Button className="w-full mt-4" onClick={() => setActiveTab("search")}>Verify Student Status</Button>
                   </CardContent>
                 </Card>
               </CardContent>

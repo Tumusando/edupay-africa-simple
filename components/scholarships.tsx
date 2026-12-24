@@ -610,11 +610,11 @@ export function Scholarships() {
                     )}
 
                     <div className="flex gap-2 mt-4">
-                      <Button variant="outline" size="sm" className="flex-1 bg-transparent">
+                      <Button variant="outline" size="sm" className="flex-1 bg-transparent" onClick={() => setExpandedScholarship(app.id)}>
                         View Details
                       </Button>
                       {app.status === "approved" && (
-                        <Button size="sm" className="flex-1">
+                        <Button size="sm" className="flex-1" onClick={() => setFormError("Award acceptance will be enabled after the sponsoring organization confirms the award.")}>
                           Accept Award
                         </Button>
                       )}

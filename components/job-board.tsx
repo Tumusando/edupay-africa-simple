@@ -316,10 +316,11 @@ export function JobBoard() {
                           <h4 className="font-semibold text-sm">Quick Apply</h4>
                           <p className="text-xs text-muted-foreground">Upload your CV and cover letter</p>
                           <div className="space-y-3">
-                            <Button variant="outline" size="sm" className="w-full bg-transparent">
+                            <label className="inline-flex w-full cursor-pointer items-center justify-center rounded-md border border-input bg-transparent px-3 py-2 text-sm font-medium hover:bg-muted">
                               <Upload className="w-4 h-4 mr-2" />
                               Upload CV
-                            </Button>
+                              <Input type="file" accept=".pdf,.doc,.docx" className="sr-only" />
+                            </label>
                             <Textarea placeholder="Write a brief cover letter..." rows={3} />
                             <Button className="w-full" size="sm" onClick={() => prepareJobPayment(job)}>
                               Submit Application ({formatUsdPi(5)} processing fee)
@@ -530,9 +531,10 @@ export function JobBoard() {
                     <Upload className="w-8 h-8 mx-auto mb-2 text-muted-foreground" />
                     <p className="text-sm text-muted-foreground mb-2">Click to upload or drag and drop</p>
                     <p className="text-xs text-muted-foreground">PDF, DOC, DOCX (Max 5MB)</p>
-                    <Button variant="outline" size="sm" className="mt-3 bg-transparent">
+                    <label className="mt-3 inline-flex cursor-pointer items-center rounded-md border border-input bg-transparent px-3 py-2 text-sm font-medium hover:bg-muted">
                       Choose File
-                    </Button>
+                      <Input type="file" accept=".pdf,.doc,.docx" className="sr-only" />
+                    </label>
                   </div>
                 </div>
                 <Button className="w-full" onClick={() => setActiveTab("applications")}>Save Resume</Button>
@@ -551,7 +553,7 @@ export function JobBoard() {
                   <Badge variant="secondary">Student Assessment</Badge>
                   <Badge variant="secondary">Educational Technology</Badge>
                 </div>
-                <Button variant="outline" size="sm">
+                <Button variant="outline" size="sm" onClick={() => setActiveTab("resume")}>
                   <GraduationCap className="w-4 h-4 mr-2" />
                   Add More Skills
                 </Button>

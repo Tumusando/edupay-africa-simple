@@ -467,16 +467,16 @@ export function HealthServices() {
                       <div className="flex gap-2">
                         {apt.status === "upcoming" && (
                           <>
-                            <Button variant="outline" size="sm">
+                            <Button variant="outline" size="sm" onClick={() => setActiveTab("book")}>
                               Reschedule
                             </Button>
-                            <Button variant="outline" size="sm">
+                            <Button variant="outline" size="sm" onClick={() => setMyAppointments(current => current.filter(item => item.id !== apt.id))}>
                               Cancel
                             </Button>
                           </>
                         )}
                         {apt.status === "completed" && (
-                          <Button variant="outline" size="sm">
+                          <Button variant="outline" size="sm" onClick={() => setActiveTab("appointments")}>
                             <FileText className="w-4 h-4 mr-2" />
                             View Report
                           </Button>
@@ -514,28 +514,28 @@ export function HealthServices() {
                   <div className="space-y-3">
                     <div className="flex items-center justify-between p-3 bg-background rounded-lg">
                       <span className="font-medium">Rwanda Emergency</span>
-                      <Button variant="destructive" size="sm">
+                      <Button variant="destructive" size="sm" onClick={() => window.location.assign("tel:912")}>
                         <Phone className="w-4 h-4 mr-2" />
                         912
                       </Button>
                     </div>
                     <div className="flex items-center justify-between p-3 bg-background rounded-lg">
                       <span className="font-medium">Kenya Emergency</span>
-                      <Button variant="destructive" size="sm">
+                      <Button variant="destructive" size="sm" onClick={() => window.location.assign("tel:999")}>
                         <Phone className="w-4 h-4 mr-2" />
                         999
                       </Button>
                     </div>
                     <div className="flex items-center justify-between p-3 bg-background rounded-lg">
                       <span className="font-medium">Uganda Emergency</span>
-                      <Button variant="destructive" size="sm">
+                      <Button variant="destructive" size="sm" onClick={() => window.location.assign("tel:911")}>
                         <Phone className="w-4 h-4 mr-2" />
                         911
                       </Button>
                     </div>
                     <div className="flex items-center justify-between p-3 bg-background rounded-lg">
                       <span className="font-medium">Tanzania Emergency</span>
-                      <Button variant="destructive" size="sm">
+                      <Button variant="destructive" size="sm" onClick={() => window.location.assign("tel:112")}>
                         <Phone className="w-4 h-4 mr-2" />
                         112
                       </Button>
@@ -558,11 +558,11 @@ export function HealthServices() {
                                 <p className="text-sm text-muted-foreground">{clinic.distance}</p>
                               </div>
                               <div className="space-y-2">
-                                <Button size="sm" variant="destructive">
+                                <Button size="sm" variant="destructive" onClick={() => window.location.assign(`tel:${clinic.phone.replace(/\s/g, "")}`)}>
                                   <Phone className="w-4 h-4 mr-2" />
                                   Call Now
                                 </Button>
-                                <Button size="sm" variant="outline">
+                                <Button size="sm" variant="outline" onClick={() => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${clinic.name} ${clinic.location}`)}`, "_blank", "noopener,noreferrer")}>
                                   <MapPin className="w-4 h-4 mr-2" />
                                   Directions
                                 </Button>

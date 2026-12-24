@@ -588,7 +588,7 @@ export function CrossBorderServices() {
                           {app.status === "approved" ? "Approved" : "Expected"}: {app.processDate}
                         </p>
                       </div>
-                      <Button size="sm" variant="outline" className="w-full bg-transparent">
+                      <Button size="sm" variant="outline" className="w-full bg-transparent" onClick={() => setActiveTab("my-apps")}>
                         View Details
                       </Button>
                     </CardContent>

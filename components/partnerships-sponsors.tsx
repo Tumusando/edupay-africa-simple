@@ -499,7 +499,7 @@ export function PartnershipsSponsors() {
                       values and impact goals. Options include named scholarships, infrastructure projects, research
                       funding, and more.
                     </p>
-                    <Button variant="outline" className="w-full bg-transparent">
+                    <Button variant="outline" className="w-full bg-transparent" onClick={() => window.location.assign("mailto:support@edupay-africa.com?subject=Custom%20sponsorship%20package")}>
                       Contact Us for Custom Package
                     </Button>
                   </CardContent>
@@ -970,7 +970,7 @@ export function PartnershipsSponsors() {
                       <div className="text-sm">
                         <span className="text-muted-foreground">Funding Awarded:</span> π3,500
                       </div>
-                      <Button variant="outline" size="sm" className="w-full mt-2 bg-transparent">
+                      <Button variant="outline" size="sm" className="w-full mt-2 bg-transparent" onClick={() => setActiveTab("applications")}>
                         View Award Details
                       </Button>
                     </CardContent>
