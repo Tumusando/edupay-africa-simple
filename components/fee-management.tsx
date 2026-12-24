@@ -6,7 +6,7 @@ import { Wallet, FileText, ArrowLeft, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PI_PAYMENT_CONFIG } from "@/lib/pi-platform";
-import { PRICING_NOTICE, piUnits, formatPiUnits } from "@/lib/pricing";
+import { PRICING_NOTICE, piUnits, formatPiUnits, referenceUsdToPi } from "@/lib/pricing";
 import { connectPi, piRequest, rememberPayment, forgetPayment } from "@/lib/pi-client";
 import type { SchoolFeeInvoice } from "@/lib/school-fees";
 
@@ -51,6 +51,8 @@ export function FeeManagement({ view = "payable" }: { view?: "payable" | "paid" 
   const [lastReceipt, setLastReceipt] = useState<string | null>(null);
   const [pending, setPending] = useState<Record<string, string>>({});
   const [accountPendingPaymentIds, setAccountPendingPaymentIds] = useState<string[]>([]);
+  const [selfService, setSelfService] = useState({ school: "", studentNumber: "", term: "Term 1", amountUsd: "" });
+  const [selfServicePaymentId, setSelfServicePaymentId] = useState<string | null>(null);
   const invoiceTerm = (title: string) => title.match(/Term [123]/)?.[0] || "Other / not specified";
   const matchesTerm = (invoice: SchoolFeeInvoice) => selectedTerm === "all" || invoiceTerm(invoice.feeTitle) === selectedTerm;
   const matchingTuitionInvoices = invoices.filter(invoice => invoice.feeCategory === "tuition" && matchesTerm(invoice) && (!selectedInvoice || invoice.invoiceNumber === selectedInvoice) && (!studentCode || invoice.studentCode === studentCode));
@@ -158,6 +160,30 @@ export function FeeManagement({ view = "payable" }: { view?: "payable" | "paid" 
       })).catch(() => { finish(); setMessage("Pi checkout could not start. Reconnect Pi to check for an interrupted payment."); });
     } catch { finish(); setMessage("Pi checkout could not start. Reconnect Pi and retry."); }
   };
+  const paySelfService = () => {
+    if (!auth || !payerFlow || lock.current || needsConnection()) return;
+    lock.current = true; setBusy(true); setMessage(""); setLastReceipt(null); setSelfServicePaymentId(null);
+    let amount: string;
+    try { amount = referenceUsdToPi(selfService.amountUsd); }
+    catch (e) { lock.current = false; setBusy(false); setMessage(e instanceof Error ? e.message : "Enter a valid USD amount"); return; }
+    if (!selfService.school.trim() || !selfService.studentNumber.trim()) { lock.current = false; setBusy(false); setMessage("Enter the school and student number before paying."); return; }
+    const requestId = crypto.randomUUID();
+    const memo = "EduPay school-fee-request:" + requestId;
+    const finish = () => { lock.current = false; setBusy(false); };
+    try {
+      void Promise.resolve(window.Pi.createPayment({ amount: Number(amount), memo, metadata: { service: "school-fee-request", school: selfService.school.trim(), studentNumber: selfService.studentNumber.trim(), term: selfService.term, payerRole: payerFlow, referenceUsdAmount: selfService.amountUsd } }, {
+        onReadyForServerApproval: async (paymentId: string) => { rememberPayment(auth.user.uid, paymentId); setSelfServicePaymentId(paymentId); await piRequest("/api/payments/approve", auth.accessToken, { paymentId }); },
+        onReadyForServerCompletion: async (paymentId: string, txid: string) => {
+          rememberPayment(auth.user.uid, paymentId); setSelfServicePaymentId(paymentId);
+          try { const result = await piRequest("/api/payments/complete", auth.accessToken, { paymentId, txid }); if (result.status !== "completed") throw new Error("Payment is still awaiting Pi verification."); forgetPayment(auth.user.uid, paymentId); setLastReceipt(paymentId); setMessage("School fee payment confirmed. Your receipt is ready; the school can review this transaction."); }
+          catch (e) { setMessage(e instanceof Error ? e.message : "Payment completion failed"); throw e; }
+          finally { finish(); }
+        },
+        onCancel: (paymentId: string) => { if (paymentId) rememberPayment(auth.user.uid, paymentId); finish(); setMessage("Payment cancelled. No school fee payment was recorded."); },
+        onError: () => { finish(); setMessage("Pi checkout failed. Reconnect Pi and retry."); },
+      })).catch(() => { finish(); setMessage("Pi checkout could not start. Reconnect Pi and retry."); });
+    } catch { finish(); setMessage("Pi checkout could not start. Reconnect Pi and retry."); }
+  };
   return <main className="container mx-auto max-w-4xl px-4 py-8">
     <Link href="/" className="inline-flex items-center gap-2 text-sm text-primary"><ArrowLeft size={16} /> EduPay Africa</Link>
     <div className="mt-8 flex items-center gap-3"><Wallet className="text-primary" size={32} /><h1 className="text-3xl font-bold">School fees</h1></div>
@@ -221,6 +247,7 @@ export function FeeManagement({ view = "payable" }: { view?: "payable" | "paid" 
       {!matchingTuitionInvoices.length && <Card className="mt-6"><CardContent className="pt-6"><h2 className="font-semibold">No school-fee invoice assigned for this term</h2><p className="mt-2 text-muted-foreground">Ask the participating school to issue a tuition invoice for this term and payer Pi account. Other EduPay services are separate and do not appear here.</p><Button className="mt-4" variant="outline" onClick={() => setSelectedTerm("all")}>Show all assigned terms</Button></CardContent></Card>}
       {selectedInvoice && <div className="mt-5 rounded-lg border p-4"><p>{invoices.some(invoice => invoice.invoiceNumber === selectedInvoice && invoice.feeCategory === "tuition") ? "Showing your school-fee invoice." : "This is not an assigned school-fee invoice. Ask the school to check the payer assignment."}</p><Button variant="link" onClick={() => setSelectedInvoice(null)}>Show all school-fee invoices</Button></div>}
       {view === "payable" && matchingTuitionInvoices.length > 0 && assignedTuitionInvoices.length === 0 && <Card className="mt-6 border-amber-500/50 bg-amber-50"><CardContent className="pt-6 text-amber-950"><h2 className="font-semibold">No invoice is ready for payment</h2><p className="mt-2 text-sm">The invoices assigned to this Pi account are already paid. That payment is complete and must not be duplicated.</p><p className="mt-3 text-sm">Ask the school administrator to issue a new invoice with a new bill reference, then click Refresh. It will appear here with Pay with Pi.</p><Button className="mt-4" disabled={busy || !online} onClick={refreshInvoices}><RefreshCw size={16} className="mr-2" />Refresh for a new invoice</Button></CardContent></Card>}
+      {view === "payable" && <Card className="mt-6 border-primary/40"><CardHeader><CardTitle>Pay school fees</CardTitle></CardHeader><CardContent><p className="text-sm text-muted-foreground">Enter the school fee details you received from the school. EduPay will calculate the Pi reference, record the student number and term with the payment, and give you a receipt.</p><div className="mt-4 grid gap-3 sm:grid-cols-2"><label className="text-sm">School<input className="mt-1 w-full rounded border bg-background p-3" value={selfService.school} onChange={e => setSelfService(current => ({ ...current, school: e.target.value }))} /></label><label className="text-sm">Student number<input className="mt-1 w-full rounded border bg-background p-3" value={selfService.studentNumber} onChange={e => setSelfService(current => ({ ...current, studentNumber: e.target.value }))} /></label><label className="text-sm">Academic term<select className="mt-1 w-full rounded border bg-background p-3" value={selfService.term} onChange={e => setSelfService(current => ({ ...current, term: e.target.value }))}><option>Term 1</option><option>Term 2</option><option>Term 3</option></select></label><label className="text-sm">Amount in USD<input className="mt-1 w-full rounded border bg-background p-3" inputMode="decimal" placeholder="10.00" value={selfService.amountUsd} onChange={e => setSelfService(current => ({ ...current, amountUsd: e.target.value }))} /></label></div>{selfService.amountUsd && <p className="mt-3 text-sm">Pi reference: {(() => { try { return referenceUsdToPi(selfService.amountUsd) + " Pi"; } catch { return "Enter a valid USD amount"; } })()}</p>}{selfServicePaymentId && <p className="mt-3 break-all text-xs text-muted-foreground">Payment ID: {selfServicePaymentId}</p>}<Button className="mt-4" disabled={busy || !online || !auth || !payerFlow} onClick={paySelfService}>{busy ? "Waiting for Pi…" : "Pay with Pi"}</Button>{!auth && <p className="mt-2 text-xs text-muted-foreground">Connect your Pi account above before paying.</p>}</CardContent></Card>}
       {view === "payable" && openTuitionInvoices.length > 0 && <label className="mt-6 flex items-start gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm"><input className="mt-1" type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)} /><span>I have checked the student, school, selected term and amount. I understand the <Link className="underline" href="/terms">payment terms</Link>.</span></label>}
       {(view === "paid" || assignedTuitionInvoices.length > 0) && <div id="school-fee-invoices" className="mt-6 scroll-mt-5 space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">{view === "paid" ? "Paid school-fee invoices" : "School-fee invoices ready to pay"}</h2>{view === "paid" && <Link className="text-sm text-primary underline" href="/fees">Back to invoices to pay</Link>}</div>{assignedTuitionInvoices.map(invoice => {
         const id = invoice.pendingPaymentId || pending[invoice.invoiceNumber];

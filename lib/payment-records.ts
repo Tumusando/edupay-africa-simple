@@ -53,6 +53,11 @@ export async function getPiPayment(apiKey: string, paymentId: string): Promise<P
   return payment;
 }
 export async function getPaidService(payment: PiPayment) {
+  if (payment.memo.startsWith("EduPay school-fee-request:")) {
+    const requestId = payment.memo.slice("EduPay school-fee-request:".length);
+    if (!/^[A-Za-z0-9-]{10,80}$/.test(requestId)) throw new ApiError("Invalid school fee payment request", 409);
+    return { kind: "service" as const, service: { id: "school-fee-request", title: "School fee payment request", description: "Payer-entered school fee request", piAmount: payment.amount } };
+  }
   if (payment.memo.startsWith("EduPay course:")) {
     const course = getCourse(payment.memo.slice("EduPay course:".length));
     if (!course || payment.memo !== courseMemo(course) || piUnits(payment.amount) !== piUnits(course.piAmount)) {
