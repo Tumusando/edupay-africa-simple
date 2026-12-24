@@ -43,7 +43,7 @@ const services = [
     icon: Wallet,
     title: "Fee Management",
     shortDesc: "Manage all education payments without banks",
-    paymentNote: "Pay with Pi on GCV",
+    paymentNote: "Pay with Pi",
     features: [
       { icon: DollarSign, text: "School fees payment tracking" },
       { icon: FileText, text: "Digital receipts & proof of payment" },
@@ -56,7 +56,7 @@ const services = [
     icon: TrendingUp,
     title: "Banking Consultation",
     shortDesc: "Expert guidance on financial partnerships and services",
-    paymentNote: "Consultation paid in Pi on GCV",
+    paymentNote: "Pay with Pi",
     features: [
       { icon: Handshake, text: "Bank partnership setup guidance" },
       { icon: FileText, text: "Financial planning for institutions" },
@@ -69,7 +69,7 @@ const services = [
     icon: Utensils,
     title: "Food & Supplies",
     shortDesc: "Suppliers delivering meals and supplies to schools",
-    paymentNote: "Pay suppliers in Pi on GCV",
+    paymentNote: "Pay with Pi",
     features: [
       { icon: Utensils, text: "School meal programs & catering" },
       { icon: ShoppingCart, text: "Bulk supplies for institutions" },
@@ -82,7 +82,7 @@ const services = [
     icon: Home,
     title: "Accommodation",
     shortDesc: "Housing for students and teachers",
-    paymentNote: "Rent paid in Pi on GCV",
+    paymentNote: "Pay with Pi",
     features: [
       { icon: Home, text: "Student dormitories & hostels" },
       { icon: Building, text: "Teacher housing near schools" },
@@ -95,7 +95,7 @@ const services = [
     icon: HeartPulse,
     title: "Health Services",
     shortDesc: "Medical clinics for students and staff",
-    paymentNote: "Medical services paid in Pi on GCV",
+    paymentNote: "Pay with Pi",
     features: [
       { icon: HeartPulse, text: "On-campus & nearby clinics" },
       { icon: Users, text: "Doctor consultations" },
@@ -108,7 +108,7 @@ const services = [
     icon: Shield,
     title: "Health Insurance",
     shortDesc: "Affordable health coverage for education community",
-    paymentNote: "Premiums paid in Pi on GCV",
+    paymentNote: "Pay with Pi",
     features: [
       { icon: Shield, text: "Student health insurance plans" },
       { icon: Users, text: "Staff & teacher coverage" },
@@ -121,7 +121,7 @@ const services = [
     icon: Plane,
     title: "Flight Tickets",
     shortDesc: "International flight booking for students studying abroad",
-    paymentNote: "Book flights with Pi on GCV",
+    paymentNote: "Pay with Pi",
     features: [
       { icon: Plane, text: "International & domestic flight booking" },
       { icon: Globe, text: "Student discount programs" },
@@ -134,7 +134,7 @@ const services = [
     icon: Passport,
     title: "Cross-Border Services",
     shortDesc: "Complete travel support for international students",
-    paymentNote: "Services paid in Pi on GCV",
+    paymentNote: "Pay with Pi",
     features: [
       { icon: Passport, text: "Visa application assistance" },
       { icon: FileText, text: "Immigration documentation" },
@@ -147,7 +147,7 @@ const services = [
     icon: Briefcase,
     title: "Job Board & Recruitment",
     shortDesc: "Connect educators with schools hiring staff",
-    paymentNote: "Job postings paid in Pi on GCV",
+    paymentNote: "Pay with Pi",
     features: [
       { icon: Briefcase, text: "Teacher & headteacher positions" },
       { icon: UserCheck, text: "Staff & administrator jobs" },
@@ -173,7 +173,7 @@ const services = [
     icon: Bus,
     title: "Student Transport",
     shortDesc: "School transportation services",
-    paymentNote: "Transport paid in Pi on GCV",
+    paymentNote: "Pay with Pi",
     features: [
       { icon: Bus, text: "School bus services" },
       { icon: MapPin, text: "Route planning & tracking" },
@@ -186,7 +186,7 @@ const services = [
     icon: ShoppingBag,
     title: "Education Marketplace",
     shortDesc: "Buy everything students and schools need",
-    paymentNote: "Products paid in Pi on GCV",
+    paymentNote: "Pay with Pi",
     features: [
       { icon: BookMarked, text: "Textbooks & study materials" },
       { icon: ShoppingCart, text: "School supplies & uniforms" },
@@ -225,7 +225,7 @@ const services = [
     icon: Users,
     title: "Payroll System",
     shortDesc: "Digital payroll for all education staff",
-    paymentNote: "Salaries paid in Pi on GCV",
+    paymentNote: "Pay with Pi",
     features: [
       { icon: DollarSign, text: "Teacher & staff salary payments" },
       { icon: FileText, text: "Payslip generation" },

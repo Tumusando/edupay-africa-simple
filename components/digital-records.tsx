@@ -302,7 +302,7 @@ export function DigitalRecords() {
 
   const handleVerify = (gcvHash: string) => {
     alert(
-      `Verifying on GCV blockchain: ${gcvHash}\n\nVerification Status: AUTHENTIC ✓\nThis document is genuine and has not been tampered with.`,
+      `Verification request: ${gcvHash}\n\nThis demo record must be confirmed by the issuing institution before it can be treated as authentic.`,
     )
   }
 
@@ -479,7 +479,7 @@ export function DigitalRecords() {
                 </CardHeader>
                 <CardContent>
                   <div className="bg-muted/50 rounded-lg p-3 mb-4">
-                    <p className="text-xs text-muted-foreground mb-1">Blockchain Hash</p>
+                    <p className="text-xs text-muted-foreground mb-1">Institution record reference</p>
                     <p className="text-sm font-mono">{record.gcvHash}</p>
                   </div>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -543,7 +543,7 @@ export function DigitalRecords() {
                 </CardHeader>
                 <CardContent>
                   <div className="bg-muted/50 rounded-lg p-3 mb-4">
-                    <p className="text-xs text-muted-foreground mb-1">Blockchain Hash</p>
+                    <p className="text-xs text-muted-foreground mb-1">Institution record reference</p>
                     <p className="text-sm font-mono">{cert.gcvHash}</p>
                   </div>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -596,7 +596,7 @@ export function DigitalRecords() {
                 </CardHeader>
                 <CardContent>
                   <div className="bg-muted/50 rounded-lg p-3 mb-4">
-                    <p className="text-xs text-muted-foreground mb-1">Blockchain Hash</p>
+                    <p className="text-xs text-muted-foreground mb-1">Institution record reference</p>
                     <p className="text-sm font-mono">{award.gcvHash}</p>
                   </div>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -705,7 +705,7 @@ export function DigitalRecords() {
                 </CardHeader>
                 <CardContent>
                   <div className="bg-muted/50 rounded-lg p-3 mb-4">
-                    <p className="text-xs text-muted-foreground mb-1">GCV Transaction Hash</p>
+                    <p className="text-xs text-muted-foreground mb-1">Pi payment record reference</p>
                     <p className="text-sm font-mono">{payment.gcvHash}</p>
                   </div>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -825,7 +825,7 @@ export function DigitalRecords() {
                 </CardHeader>
                 <CardContent>
                   <div className="bg-muted/50 rounded-lg p-3 mb-4">
-                    <p className="text-xs text-muted-foreground mb-1">Blockchain Hash</p>
+                    <p className="text-xs text-muted-foreground mb-1">Institution record reference</p>
                     <p className="text-sm font-mono">{doc.gcvHash}</p>
                   </div>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -1002,10 +1002,10 @@ export function DigitalRecords() {
                     <div className="flex items-start gap-2">
                       <Shield className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                       <div>
-                        <p className="font-medium text-sm mb-1">Blockchain Verification</p>
+                        <p className="font-medium text-sm mb-1">Institution verification</p>
                         <p className="text-xs text-muted-foreground">
-                          Your document will be hashed and verified on Pi Network GCV blockchain for permanent,
-                          tamper-proof storage. Verification fee: π0.5
+                          In the production version, the issuing school will review and publish this document.
+                          The current Testnet flow prepares a verification request only.
                         </p>
                       </div>
                     </div>
@@ -1013,7 +1013,7 @@ export function DigitalRecords() {
 
                   <Button size="lg" className="w-full">
                     <FileCheck className="w-4 h-4 mr-2" />
-                    Upload & Verify on GCV (π0.5)
+                    Prepare verification request
                   </Button>
                 </div>
               </CardContent>
@@ -1027,12 +1027,11 @@ export function DigitalRecords() {
             <div className="flex items-start gap-4">
               <Shield className="w-8 h-8 text-primary shrink-0" />
               <div>
-                <h3 className="font-semibold mb-2">Blockchain-Secured Documentation</h3>
+                <h3 className="font-semibold mb-2">Institution-issued documentation</h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  All records on EduPay Africa are secured using Pi Network GCV (Global Consensus Value) blockchain
-                  technology. Every document receives a unique cryptographic hash that ensures authenticity and prevents
-                  tampering. Employers, universities, and institutions worldwide can instantly verify your credentials
-                  using the blockchain hash or QR code.
+                  EduPay Africa will show records supplied and authorized by participating schools and institutions.
+                  The record reference and verification status will be stored with the request so a recipient can
+                  confirm which institution issued the document.
                 </p>
               </div>
             </div>
