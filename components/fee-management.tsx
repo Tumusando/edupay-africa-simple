@@ -62,7 +62,7 @@ export function FeeManagement() {
   };
   const refreshInvoices = async () => {
     if (!auth || busy || !online) return;
-    setBusy(true); setMessage("");
+    setBusy(true); setMessage(""); setShowPaidInvoices(false);
     try {
       await refresh(auth.accessToken);
       setMessage("Invoices refreshed. A new invoice will appear here after the school assigns it to this Pi account.");
@@ -203,17 +203,17 @@ export function FeeManagement() {
       <section className="mt-6 rounded-lg border p-4">
         <label htmlFor="edupay-code" className="font-semibold">Choose a learner by EduPay student code</label>
         <input id="edupay-code" className="mt-2 w-full rounded border bg-background p-3" value={studentCode} maxLength={36} placeholder="EDU-..."
-          onChange={e => { setStudentCode(e.target.value.toUpperCase().trim()); setSelectedInvoice(null); setAccepted(false); }} />
+          onChange={e => { setStudentCode(e.target.value.toUpperCase().trim()); setSelectedInvoice(null); setAccepted(false); setShowPaidInvoices(false); }} />
         <p className="mt-2 text-sm">Use the unique code supplied by the school. A student number identifies one learner and stays the same; a new payment uses a new school invoice, not a new number. Parents and sponsors can select several assigned learners below.</p>
-        {!!studentCode && <Button variant="link" onClick={() => setStudentCode("")}>Show all assigned learners</Button>}
+        {!!studentCode && <Button variant="link" onClick={() => { setStudentCode(""); setShowPaidInvoices(false); }}>Show all assigned learners</Button>}
         {studentCode && !invoices.some(i => i.studentCode === studentCode) && <p role="status">No assigned invoice matches this code. Check the code or ask the school to confirm your payer assignment.</p>}
         <p className="mt-4 text-sm font-semibold">Assigned learners</p>
         <div className="mt-2 flex flex-wrap gap-2">{Array.from(new Map(invoices.filter(i => i.feeCategory === "tuition" && matchesTerm(i) && i.studentCode).map(i => [i.studentCode!,i])).values()).map(i =>
-          <Button key={i.studentCode} variant={studentCode === i.studentCode ? "default" : "outline"} onClick={() => { setStudentCode(i.studentCode!); setSelectedInvoice(null); setAccepted(false); }}>{i.studentName} · {i.studentCode}</Button>)}</div>
+          <Button key={i.studentCode} variant={studentCode === i.studentCode ? "default" : "outline"} onClick={() => { setStudentCode(i.studentCode!); setSelectedInvoice(null); setAccepted(false); setShowPaidInvoices(false); }}>{i.studentName} · {i.studentCode}</Button>)}</div>
         {!invoices.some(i => i.feeCategory === "tuition" && i.studentCode) && <p className="mt-2 text-sm text-muted-foreground">No learners are assigned yet. Ask the school to assign each learner using that learner&apos;s own student number.</p>}
       </section>
       <label className="mt-5 block font-semibold">Academic term to pay
-        <select className="mt-2 block w-full rounded border bg-background p-3" value={selectedTerm} onChange={e => { setSelectedTerm(e.target.value); setSelectedInvoice(null); setAccepted(false); window.setTimeout(() => document.getElementById("school-fee-invoices")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}>
+        <select className="mt-2 block w-full rounded border bg-background p-3" value={selectedTerm} onChange={e => { setSelectedTerm(e.target.value); setSelectedInvoice(null); setAccepted(false); setShowPaidInvoices(false); window.setTimeout(() => document.getElementById("school-fee-invoices")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}>
           <option value="all">All assigned terms</option><option>Term 1</option><option>Term 2</option><option>Term 3</option><option>Other / not specified</option>
         </select>
       </label>
