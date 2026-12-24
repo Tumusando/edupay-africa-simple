@@ -58,6 +58,8 @@ export function parsePortalAction(value: unknown) {
   if (input.action === "issueInvoice") {
     const feeCategory = input.feeCategory ?? "tuition";
     if (typeof feeCategory !== "string" || !["tuition","uniform","meals","transport","books","exams","boarding","other"].includes(feeCategory)) throw new Error("Invalid fee category");
+    const term = input.term === undefined ? "" : cleanText(input.term, "academic term", 20);
+    if (term && !["Term 1", "Term 2", "Term 3"].includes(term)) throw new Error("Choose Term 1, Term 2 or Term 3");
     const usd = cleanText(input.referenceUsdAmount, "USD reference amount", 12);
     if (!/^\d{1,9}(\.\d{1,2})?$/.test(usd) || Number(usd) <= 0) throw new Error("Invalid USD reference amount");
     const date = cleanText(input.dueDate, "due date", 10);
@@ -66,7 +68,7 @@ export function parsePortalAction(value: unknown) {
       billReference: cleanText(input.billReference, "school bill reference", 100),
       payerUid: cleanText(input.payerUid, "payer Pi account reference"),
       payerAuthorization: cleanText(input.payerAuthorization, "payer authorization reference"),
-      feeCategory, feeTitle: cleanText(input.feeTitle, "fee title", 160), referenceUsdAmount: usd, dueDate: date };
+      feeCategory, term, feeTitle: cleanText(input.feeTitle, "fee title", 160), referenceUsdAmount: usd, dueDate: date };
   }
   throw new Error("Unsupported school action");
 }

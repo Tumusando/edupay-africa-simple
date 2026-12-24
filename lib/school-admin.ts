@@ -62,8 +62,9 @@ export async function performSchoolAction(schoolId: string, uid: string, input: 
     assertPaymentsEnabled();
     const amount = referenceUsdToPi(input.referenceUsdAmount);
     const proposedId = "EDU-" + crypto.randomUUID();
+    const title = input.term ? `${input.term} — ${input.feeTitle}` : input.feeTitle;
     const rows = await sql`SELECT school_portal_categorized_invoice(${schoolId},${network},${uid},${input.studentNumber},
-      ${proposedId},${input.billReference},${input.payerUid},${input.payerAuthorization},${input.feeTitle},
+      ${proposedId},${input.billReference},${input.payerUid},${input.payerAuthorization},${title},
       ${input.referenceUsdAmount},${amount},${input.dueDate},${input.feeCategory}) AS invoice_number`;
     return { success: true, message: "Invoice saved: " + rows[0].invoice_number + " · " + amount + " Pi" };
   }

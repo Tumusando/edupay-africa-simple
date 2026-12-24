@@ -198,6 +198,7 @@ export function FeeManagement() {
         return <Card key={invoice.invoiceNumber}><CardHeader>
           <p className="text-sm text-muted-foreground">{invoice.schoolName} · {invoice.invoiceNumber}</p>
           <p className="text-sm font-semibold text-primary">{feeCategoryLabel(invoice.feeCategory)}</p>
+          <p className="text-xs text-muted-foreground">Academic term / fee description: {invoice.feeTitle}</p>
           <CardTitle>{invoice.feeTitle}</CardTitle>
           {invoice.studentCode && <p className="break-all text-xs">EduPay code: {invoice.studentCode}</p>}
           <p className="text-sm">{invoice.studentName} · {invoice.studentId} · {invoice.className}</p>

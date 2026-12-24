@@ -98,7 +98,8 @@ export default function SchoolPortal() {
           <Input name="studentNumber" label="Registered student number" maxLength={80} />
           <Input name="billReference" label="Unique school bill reference (reuse this reference when retrying)" maxLength={100} />
           <label className="block text-sm">What is this invoice for?<select className={field} name="feeCategory" defaultValue="tuition">{Object.entries(FEE_CATEGORIES).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <p className="text-xs">Issue a separate invoice for each charge type. Include the term/year and item details in the description. Payment does not confirm that goods have been delivered.</p>
+          <p className="text-xs">Issue a separate invoice for each charge type. Select the academic term and keep a new bill reference for every new invoice. Payment does not confirm that goods have been delivered.</p>
+          <label className="block text-sm">Academic term<select className={field} name="term" defaultValue="Term 1" required><option>Term 1</option><option>Term 2</option><option>Term 3</option></select></label>
           <Input name="feeTitle" label="Fee description and term" maxLength={160} />
           <Input name="payerUid" label="Authorized payer Pi account UID" />
           <Input name="payerAuthorization" label="Payer assignment authorization reference" />
