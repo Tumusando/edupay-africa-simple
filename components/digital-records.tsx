@@ -777,7 +777,7 @@ export function DigitalRecords() {
                       <Share2 className="w-4 h-4 mr-1" />
                       Share
                     </Button>
-                    <Button variant="outline" size="sm">
+                    <Button variant="outline" size="sm" onClick={() => setRequestMessage(`Record details: ${record.title} · ${record.date} · ${record.clinic}`)}>
                       <Eye className="w-4 h-4 mr-1" />
                       View Details
                     </Button>
@@ -941,14 +941,14 @@ export function DigitalRecords() {
                       <span className="font-medium">{contact.address}</span>
                     </div>
                   </div>
-                  <Button variant="outline" size="sm" className="w-full mt-4 bg-transparent">
+                  <Button variant="outline" size="sm" className="w-full mt-4 bg-transparent" onClick={() => setRequestMessage(`Contact editing for ${contact.name} will be handled through the connected school profile.`)}>
                     Edit Contact
                   </Button>
                 </CardContent>
               </Card>
             ))}
 
-            <Button className="w-full">
+            <Button className="w-full" onClick={() => setRequestMessage("Add the emergency contact through the connected school profile.")}>
               <Users className="w-4 h-4 mr-2" />
               Add New Emergency Contact
             </Button>
@@ -968,7 +968,7 @@ export function DigitalRecords() {
                   <Upload className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
                   <p className="text-lg font-medium mb-2">Drop files here or click to browse</p>
                   <p className="text-sm text-muted-foreground mb-4">Supported formats: PDF, JPG, PNG (Max 10MB)</p>
-                  <Button>Choose Files</Button>
+                  <Input type="file" accept=".pdf,.jpg,.jpeg,.png" aria-label="Choose document files" />
                 </div>
 
                 <div className="grid gap-4">
@@ -1011,7 +1011,7 @@ export function DigitalRecords() {
                     </div>
                   </div>
 
-                  <Button size="lg" className="w-full">
+                  <Button size="lg" className="w-full" onClick={() => setRequestMessage("Verification request prepared. Complete the institution details and use the shared Pi checkout.")}>
                     <FileCheck className="w-4 h-4 mr-2" />
                     Prepare verification request
                   </Button>

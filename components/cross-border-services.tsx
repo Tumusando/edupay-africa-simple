@@ -378,7 +378,7 @@ export function CrossBorderServices() {
                       <Badge variant="secondary" className="mb-3">
                         {gcv(8)}
                       </Badge>
-                      <Button size="sm" className="w-full">
+                      <Button size="sm" className="w-full" onClick={() => selectService("Customs Clearance", 8)}>
                         Request Service
                       </Button>
                     </CardContent>
@@ -394,7 +394,7 @@ export function CrossBorderServices() {
                       <Badge variant="secondary" className="mb-3">
                         {gcv(5)}
                       </Badge>
-                      <Button size="sm" className="w-full">
+                      <Button size="sm" className="w-full" onClick={() => selectService("Border Crossing Guide", 5)}>
                         Get Guide
                       </Button>
                     </CardContent>
@@ -410,7 +410,7 @@ export function CrossBorderServices() {
                       <Badge variant="secondary" className="mb-3">
                         {gcv(15)} – {gcv(40)}
                       </Badge>
-                      <Button size="sm" className="w-full">
+                      <Button size="sm" className="w-full" onClick={() => selectService("Border Transport", 15)}>
                         Book Transport
                       </Button>
                     </CardContent>
@@ -426,7 +426,7 @@ export function CrossBorderServices() {
                       <Badge variant="secondary" className="mb-3">
                         {gcv(10)}
                       </Badge>
-                      <Button size="sm" className="w-full">
+                      <Button size="sm" className="w-full" onClick={() => selectService("Immigration Consultation", 10)}>
                         Book Session
                       </Button>
                     </CardContent>
@@ -471,7 +471,7 @@ export function CrossBorderServices() {
                       <Badge variant="secondary" className="mb-3">
                         {gcv(6)}
                       </Badge>
-                      <Button size="sm" className="w-full">
+                      <Button size="sm" className="w-full" onClick={() => selectService("International Student ID", 6)}>
                         Apply Now
                       </Button>
                     </CardContent>
@@ -486,7 +486,7 @@ export function CrossBorderServices() {
                       <Badge variant="secondary" className="mb-3">
                         {gcv(12)}/year
                       </Badge>
-                      <Button size="sm" className="w-full">
+                      <Button size="sm" className="w-full" onClick={() => selectService("Travel Insurance Certificate", 12)}>
                         Get Insurance
                       </Button>
                     </CardContent>
@@ -501,7 +501,7 @@ export function CrossBorderServices() {
                       <Badge variant="secondary" className="mb-3">
                         {gcv(3)}
                       </Badge>
-                      <Button size="sm" className="w-full">
+                      <Button size="sm" className="w-full" onClick={() => selectService("Enrollment Verification Letter", 3)}>
                         Request Letter
                       </Button>
                     </CardContent>
@@ -516,7 +516,7 @@ export function CrossBorderServices() {
                       <Badge variant="secondary" className="mb-3">
                         {gcv(10)}
                       </Badge>
-                      <Button size="sm" className="w-full">
+                      <Button size="sm" className="w-full" onClick={() => selectService("EAC Border Pass", 10)}>
                         Apply Now
                       </Button>
                     </CardContent>
@@ -529,7 +529,7 @@ export function CrossBorderServices() {
                       <Badge variant="secondary" className="mb-3">
                         {gcv(5)}
                       </Badge>
-                      <Button size="sm" className="w-full">
+                      <Button size="sm" className="w-full" onClick={() => selectService("Health Certificate", 5)}>
                         Get Certificate
                       </Button>
                     </CardContent>
@@ -542,7 +542,7 @@ export function CrossBorderServices() {
                       <Badge variant="secondary" className="mb-3">
                         {gcv(8)}
                       </Badge>
-                      <Button size="sm" className="w-full">
+                      <Button size="sm" className="w-full" onClick={() => selectService("Document Translation", 8)}>
                         Order Translation
                       </Button>
                     </CardContent>

@@ -280,7 +280,7 @@ export function HealthServices() {
                       <Button className="flex-1" onClick={() => { setSelectedClinic(clinic.name); setActiveTab("book") }}>
                         Book this clinic
                       </Button>
-                      <Button variant="outline">
+                      <Button variant="outline" onClick={() => window.location.assign(`tel:${clinic.phone}`)}>
                         <Phone className="w-4 h-4" />
                       </Button>
                     </div>
@@ -493,7 +493,7 @@ export function HealthServices() {
                 <CardContent className="py-12 text-center">
                   <Calendar className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
                   <p className="text-muted-foreground">No appointments scheduled</p>
-                  <Button className="mt-4">Book Your First Appointment</Button>
+                  <Button className="mt-4" onClick={() => setActiveTab("book")}>Book Your First Appointment</Button>
                 </CardContent>
               </Card>
             )}
