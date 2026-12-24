@@ -51,7 +51,7 @@ export default function SchoolPortal() {
   const writable = data?.school.role === "admin" || data?.school.role === "bursar";
   let preview = ""; try { if (usd) preview = referenceUsdToPi(usd); } catch { /* Show preview only for valid values. */ }
   return <main className="mx-auto max-w-6xl space-y-6 px-4 py-8">
-    <nav className="flex flex-wrap gap-5"><Link href="/">EduPay Africa</Link><Link href="/fees">Payer invoices</Link><Link href="/support">Support</Link></nav>
+    <nav className="flex flex-wrap gap-5"><Link href="/">EduPay Africa</Link><Link href="/fees">Invoices to pay</Link><Link href="/fees/paid">Paid invoices</Link><Link href="/support">Support</Link></nav>
     <header><h1 className="text-3xl font-bold">School office</h1><p className="mt-2 text-muted-foreground">Manage students, school bills and school acknowledgement.</p>
       <p className="text-sm">Network: {PI_PAYMENT_CONFIG.network}. {PI_PAYMENT_CONFIG.network !== "mainnet" && "Testing only; no real school fees are settled."}</p></header>
     <button className={button} disabled={busy} onClick={login}>{token ? "Reconnect Pi account" : "Connect with Pi"}</button>
@@ -66,7 +66,8 @@ export default function SchoolPortal() {
     {data && <div className="space-y-6" key={selected}>
       <section className={box}><h2 className="text-xl font-semibold">{data.school.school_name}</h2><p>{data.school.country} / {data.school.role}</p>
         <p>{data.totals.invoices} invoices / {data.totals.billed_pi} Pi billed / {data.totals.paid_pi} Pi paid / {data.totals.awaiting_acknowledgement} awaiting school acknowledgement</p>
-        <p className="text-sm">Totals cover all school invoices. Pi payment and school receipt confirmation are separate; this portal does not send payouts.</p></section>
+        <p className="text-sm">Totals cover all school invoices. Pi payment and school receipt confirmation are separate; this portal does not send payouts.</p>
+        <div className="flex flex-wrap gap-3 text-sm"><Link className="rounded border px-3 py-2 text-primary underline" href="/fees">Open payer invoice view</Link><Link className="rounded border px-3 py-2 text-primary underline" href="/fees/paid">Review paid invoices</Link></div></section>
       <form className="flex flex-wrap items-end gap-3" onSubmit={e => { e.preventDefault(); void run(() => refresh()); }}>
         <label>Find exact student number<input className={field} value={search} maxLength={80} onChange={e => setSearch(e.target.value)} /></label>
         <button className={button} disabled={busy}>Search / refresh</button>
