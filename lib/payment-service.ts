@@ -16,10 +16,17 @@ async function piAction(key: string, id: string, action: string, body: object = 
     body: JSON.stringify(body), signal: AbortSignal.timeout(15000),
   });
 }
-async function waitForPiCompletion(key: string, paymentId: string, txid: string) {
+async function completeAndWaitForPi(key: string, paymentId: string, txid: string) {
   let current = await getPiPayment(key, paymentId);
   for (let attempt = 0; attempt < 8; attempt += 1) {
     if (current.status.developer_completed && current.status.transaction_verified && current.transaction?.verified && current.transaction.txid === txid) return current;
+    // Pi can briefly return an unknown/transient error while the blockchain
+    // transaction is propagating. Completion is idempotent, so retry the
+    // server-side acknowledgement before returning a pending result. Never
+    // mark the payment complete unless the subsequent GET is verified.
+    if (!current.status.cancelled && !current.status.user_cancelled) {
+      await piAction(key, paymentId, "complete", { txid });
+    }
     await new Promise(resolve => setTimeout(resolve, 2000));
     current = await getPiPayment(key, paymentId);
   }
@@ -50,13 +57,7 @@ export async function completePayment(paymentId: string, user: PiUser, expectedT
   const service = await getPaidService(payment);
   await markCompletionPending({ paymentId, txid, user, piAmount: payment.amount,
     serviceReference: service.kind === "course" ? service.course.title : service.kind === "school-fee" ? service.serviceReference : service.service.title });
-  if (!payment.status.developer_completed) {
-    // Pi can accept completion before transaction_verified becomes visible.
-    // Poll briefly so the SDK callback receives a confirmed result instead of
-    // timing out while the blockchain/Pi servers catch up.
-    await piAction(key, paymentId, "complete", { txid });
-  }
-  const verified = await waitForPiCompletion(key, paymentId, txid);
+  const verified = await completeAndWaitForPi(key, paymentId, txid);
   if (!verified.status.developer_completed || !verified.status.transaction_verified ||
       !verified.transaction?.verified || verified.transaction.txid !== txid ||
       verified.user_uid !== user.uid || verified.amount !== payment.amount || verified.memo !== payment.memo ||
@@ -83,10 +84,7 @@ export async function recoverIncompletePayment(paymentId: string) {
   const txid = payment.transaction?.txid;
   if (!txid) return { success: true, status: "pending" as const };
   if (!payment.memo.startsWith("EduPay ")) throw new ApiError("Payment is not an EduPay payment", 409);
-  if (!payment.status.developer_completed) {
-    await piAction(key, paymentId, "complete", { txid });
-  }
-  const verified = await waitForPiCompletion(key, paymentId, txid);
+  const verified = await completeAndWaitForPi(key, paymentId, txid);
   if (!verified.status.developer_completed || !verified.status.transaction_verified ||
       !verified.transaction?.verified || verified.transaction.txid !== txid ||
       verified.amount !== payment.amount || verified.memo !== payment.memo ||
