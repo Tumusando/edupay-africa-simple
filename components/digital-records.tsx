@@ -428,17 +428,17 @@ export function DigitalRecords() {
 
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3 md:grid-cols-9 gap-1">
-            <TabsTrigger value="academic">Academic</TabsTrigger>
-            <TabsTrigger value="certificates">Certificates</TabsTrigger>
-            <TabsTrigger value="attendance">Attendance</TabsTrigger>
-            <TabsTrigger value="awards">Awards</TabsTrigger>
-            <TabsTrigger value="payments">Payments</TabsTrigger>
-            <TabsTrigger value="medical">Medical</TabsTrigger>
-            <TabsTrigger value="immigration">Immigration</TabsTrigger>
-            <TabsTrigger value="employment">Employment</TabsTrigger>
-            <TabsTrigger value="emergency">Emergency</TabsTrigger>
-            <TabsTrigger value="upload">Upload</TabsTrigger>
+          <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-10">
+            <TabsTrigger className="min-h-10 px-2 text-xs sm:text-sm" value="academic">Academic</TabsTrigger>
+            <TabsTrigger className="min-h-10 px-2 text-xs sm:text-sm" value="certificates">Certificates</TabsTrigger>
+            <TabsTrigger className="min-h-10 px-2 text-xs sm:text-sm" value="attendance">Attendance</TabsTrigger>
+            <TabsTrigger className="min-h-10 px-2 text-xs sm:text-sm" value="awards">Awards</TabsTrigger>
+            <TabsTrigger className="min-h-10 px-2 text-xs sm:text-sm" value="payments">Payments</TabsTrigger>
+            <TabsTrigger className="min-h-10 px-2 text-xs sm:text-sm" value="medical">Medical</TabsTrigger>
+            <TabsTrigger className="min-h-10 px-2 text-xs sm:text-sm" value="immigration">Immigration</TabsTrigger>
+            <TabsTrigger className="min-h-10 px-2 text-xs sm:text-sm" value="employment">Employment</TabsTrigger>
+            <TabsTrigger className="min-h-10 px-2 text-xs sm:text-sm" value="emergency">Emergency</TabsTrigger>
+            <TabsTrigger className="min-h-10 px-2 text-xs sm:text-sm" value="upload">Upload</TabsTrigger>
           </TabsList>
 
           {/* Academic Records Tab */}
