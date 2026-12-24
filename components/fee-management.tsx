@@ -199,13 +199,14 @@ export function FeeManagement() {
           <Button key={i.studentCode} variant="outline" onClick={() => { setStudentCode(i.studentCode!); setSelectedInvoice(null); setAccepted(false); }}>{i.studentName} / {i.schoolName}</Button>)}</div>
       </section>
       <label className="mt-5 block font-semibold">Academic term to pay
-        <select className="mt-2 block w-full rounded border bg-background p-3" value={selectedTerm} onChange={e => { setSelectedTerm(e.target.value); setSelectedInvoice(null); setAccepted(false); }}>
+        <select className="mt-2 block w-full rounded border bg-background p-3" value={selectedTerm} onChange={e => { setSelectedTerm(e.target.value); setSelectedInvoice(null); setAccepted(false); window.setTimeout(() => document.getElementById("school-fee-invoices")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}>
           <option value="all">All assigned terms</option><option>Term 1</option><option>Term 2</option><option>Term 3</option><option>Other / not specified</option>
         </select>
       </label>
-      {!invoices.some(invoice => invoice.feeCategory === "tuition" && matchesTerm(invoice)) && <Card className="mt-6"><CardContent className="pt-6"><h2 className="font-semibold">No school-fee invoice assigned for this term</h2><p className="mt-2 text-muted-foreground">Ask the participating school to issue a tuition invoice for this term and payer Pi account. Other EduPay services are separate and do not appear here.</p></CardContent></Card>}
+      {!invoices.some(invoice => invoice.feeCategory === "tuition" && matchesTerm(invoice)) && <Card className="mt-6"><CardContent className="pt-6"><h2 className="font-semibold">No school-fee invoice assigned for this term</h2><p className="mt-2 text-muted-foreground">Ask the participating school to issue a tuition invoice for this term and payer Pi account. Other EduPay services are separate and do not appear here.</p><Button className="mt-4" variant="outline" onClick={() => setSelectedTerm("all")}>Show all assigned terms</Button></CardContent></Card>}
       {selectedInvoice && <div className="mt-5 rounded-lg border p-4"><p>{invoices.some(invoice => invoice.invoiceNumber === selectedInvoice && invoice.feeCategory === "tuition") ? "Showing your school-fee invoice." : "This is not an assigned school-fee invoice. Ask the school to check the payer assignment."}</p><Button variant="link" onClick={() => setSelectedInvoice(null)}>Show all school-fee invoices</Button></div>}
-      <div className="mt-6 space-y-4">{invoices.filter(invoice => invoice.feeCategory === "tuition" && matchesTerm(invoice) && (!selectedInvoice || invoice.invoiceNumber === selectedInvoice) && (!studentCode || invoice.studentCode === studentCode)).map(invoice => {
+      <label className="mt-6 flex items-start gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm"><input className="mt-1" type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)} /><span>I have checked the student, school, selected term and amount. I understand the <Link className="underline" href="/terms">payment terms</Link>.</span></label>
+      <div id="school-fee-invoices" className="mt-6 scroll-mt-5 space-y-4"><h2 className="text-lg font-semibold">Payment for selected school term</h2>{invoices.filter(invoice => invoice.feeCategory === "tuition" && matchesTerm(invoice) && (!selectedInvoice || invoice.invoiceNumber === selectedInvoice) && (!studentCode || invoice.studentCode === studentCode)).map(invoice => {
         const id = invoice.pendingPaymentId || pending[invoice.invoiceNumber];
         return <Card key={invoice.invoiceNumber}><CardHeader>
           <p className="text-sm text-muted-foreground">{invoice.schoolName} · {invoice.invoiceNumber}</p>
@@ -252,9 +253,6 @@ export function FeeManagement() {
         </CardContent></Card>;
       })}</div>
       {!paymentsEnabled && <p className="mt-4">Payments are not enabled for this deployment yet.</p>}
-      <label className="mt-6 flex items-start gap-3 rounded-lg border p-4 text-sm"><input className="mt-1" type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)} />
-        <span>I have checked the student, school and invoice amount. I understand the community pricing reference below and the <Link className="underline" href="/terms">payment terms</Link>.</span>
-      </label>
     </>}
 
     {lastReceipt && <Link className="mt-4 inline-block font-medium text-primary underline" href={"/receipts/" + encodeURIComponent(lastReceipt)}>View confirmed receipt</Link>}
