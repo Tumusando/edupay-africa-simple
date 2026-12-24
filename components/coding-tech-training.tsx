@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { referenceUsdToPi } from "@/lib/pricing"
 import {
   Code,
   Book,
@@ -189,6 +190,13 @@ export function CodingTechTraining() {
   const [activeTab, setActiveTab] = useState("courses")
   const [searchTerm, setSearchTerm] = useState("")
 
+  const prepareCoursePayment = (course: typeof codingCourses[number]) => {
+    const context = { orderId: `coding-${course.id}-${Date.now()}`, orderName: course.title, supplier: course.instructor, totalUsd: "2.00", totalPi: referenceUsdToPi("2.00"), routeName: "Coding course enrolment", school: course.title, country: course.country, price: `${course.price} · Pi Testnet enrolment` }
+    try { sessionStorage.setItem("edupay-coding-context", JSON.stringify(context)) } catch { /* Optional UI context only. */ }
+    window.dispatchEvent(new CustomEvent("edupay-service-context-updated", { detail: { serviceId: "coding", context } }))
+    document.getElementById("pi-service-checkout")?.scrollIntoView({ behavior: "smooth", block: "center" })
+  }
+
   const filteredCourses = codingCourses.filter(
     (course) =>
       course.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -285,7 +293,7 @@ export function CodingTechTraining() {
                           </div>
                           <div className="text-right">
                             <div className="text-2xl font-bold text-primary">{course.price}</div>
-                            <p className="text-xs text-muted-foreground">Pay with Pi on GCV</p>
+                            <p className="text-xs text-muted-foreground">Continue to shared Pi checkout</p>
                           </div>
                         </div>
                       </CardHeader>
@@ -324,11 +332,11 @@ export function CodingTechTraining() {
                           </div>
                         </div>
                         <div className="flex gap-2 flex-wrap">
-                          <Button className="flex-1">
+                          <Button className="flex-1" onClick={() => prepareCoursePayment(course)}>
                             <PlayCircle className="w-4 h-4 mr-2" />
                             Enroll Now
                           </Button>
-                          <Button variant="outline">View Details</Button>
+                          <Button variant="outline" onClick={() => setSearchTerm(course.title)}>View Details</Button>
                         </div>
                       </CardContent>
                     </Card>
@@ -394,7 +402,7 @@ export function CodingTechTraining() {
                             </ul>
                           </div>
                         </div>
-                        <Button className="w-full">Apply for Bootcamp</Button>
+                        <Button className="w-full" onClick={() => setActiveTab("courses")}>View courses before applying</Button>
                       </CardContent>
                     </Card>
                   ))}
@@ -438,7 +446,7 @@ export function CodingTechTraining() {
                           <h4 className="font-semibold text-sm">Career Opportunities</h4>
                           <p className="text-sm text-muted-foreground">{path.jobs}</p>
                         </div>
-                        <Button className="w-full">Start Career Path</Button>
+                        <Button className="w-full" onClick={() => setActiveTab("courses")}>Start with a course</Button>
                       </CardContent>
                     </Card>
                   ))}
@@ -499,7 +507,7 @@ export function CodingTechTraining() {
                   <Input id="github-link" placeholder="https://github.com/yourusername/project" />
                 </div>
 
-                <Button className="w-full">Submit for Review (π3)</Button>
+                <Button className="w-full" onClick={() => setActiveTab("courses")}>Choose a course before submitting</Button>
 
                 <div className="mt-8">
                   <h3 className="font-semibold mb-4">Coding Challenges</h3>
@@ -519,7 +527,7 @@ export function CodingTechTraining() {
                           </div>
                           <div className="text-right">
                             <p className="text-sm font-medium text-primary">{challenge.points}</p>
-                            <Button size="sm" variant="outline" className="mt-2 bg-transparent">
+                            <Button size="sm" variant="outline" className="mt-2 bg-transparent" onClick={() => setSearchTerm(challenge.title)}>
                               Start
                             </Button>
                           </div>

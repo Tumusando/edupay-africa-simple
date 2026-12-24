@@ -141,6 +141,20 @@ export function JobBoard() {
   const [selectedCountry, setSelectedCountry] = useState("all")
   const [selectedJob, setSelectedJob] = useState<number | null>(null)
 
+  const prepareJobPayment = (job: typeof jobs[number]) => {
+    const context = { orderId: `job-${job.id}-${Date.now()}`, orderName: `Application: ${job.title}`, supplier: job.school, totalUsd: "2.00", totalPi: referenceUsdToPi("2.00"), routeName: "Job application processing", school: job.school, country: job.location, price: `USD 2.00 · ${referenceUsdToPi("2.00")} Pi reference` }
+    try { sessionStorage.setItem("edupay-jobs-context", JSON.stringify(context)) } catch { /* Optional UI context only. */ }
+    window.dispatchEvent(new CustomEvent("edupay-service-context-updated", { detail: { serviceId: "jobs", context } }))
+    document.getElementById("pi-service-checkout")?.scrollIntoView({ behavior: "smooth", block: "center" })
+  }
+
+  const prepareJobPostingPayment = () => {
+    const context = { orderId: `job-post-${Date.now()}`, orderName: "30-day job posting", supplier: "EduPay Africa Job Board", totalUsd: "2.00", totalPi: referenceUsdToPi("2.00"), routeName: "Job posting fee", school: "Employer job posting", country: "East Africa", price: `USD 2.00 · ${referenceUsdToPi("2.00")} Pi reference` }
+    try { sessionStorage.setItem("edupay-jobs-context", JSON.stringify(context)) } catch { /* Optional UI context only. */ }
+    window.dispatchEvent(new CustomEvent("edupay-service-context-updated", { detail: { serviceId: "jobs", context } }))
+    document.getElementById("pi-service-checkout")?.scrollIntoView({ behavior: "smooth", block: "center" })
+  }
+
   const filteredJobs = jobs.filter((job) => {
     const matchesSearch =
       job.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -307,7 +321,7 @@ export function JobBoard() {
                               Upload CV
                             </Button>
                             <Textarea placeholder="Write a brief cover letter..." rows={3} />
-                            <Button className="w-full" size="sm">
+                            <Button className="w-full" size="sm" onClick={() => prepareJobPayment(job)}>
                               Submit Application ({formatUsdPi(5)} processing fee)
                             </Button>
                           </div>
@@ -355,7 +369,7 @@ export function JobBoard() {
                       </div>
                     </div>
                   )}
-                  <Button variant="outline" size="sm" className="w-full bg-transparent">
+                  <Button variant="outline" size="sm" className="w-full bg-transparent" onClick={() => setActiveTab("browse")}>
                     <MessageSquare className="w-4 h-4 mr-2" />
                     Contact Employer
                   </Button>
@@ -459,7 +473,7 @@ export function JobBoard() {
                   <span className="text-sm">30-day job posting</span>
                           <span className="font-bold">USD 20.00 · 0.0000637 Pi reference</span>
                 </div>
-                <Button className="w-full">Post Job & Pay {formatUsdPi(20)}</Button>
+                <Button className="w-full" onClick={prepareJobPostingPayment}>Prepare job posting payment: {formatUsdPi(20)}</Button>
               </div>
             </CardContent>
           </Card>
@@ -521,7 +535,7 @@ export function JobBoard() {
                     </Button>
                   </div>
                 </div>
-                <Button className="w-full">Save Resume</Button>
+                <Button className="w-full" onClick={() => setActiveTab("applications")}>Save Resume</Button>
               </CardContent>
             </Card>
 

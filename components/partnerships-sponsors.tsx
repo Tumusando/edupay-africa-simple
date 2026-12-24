@@ -626,7 +626,7 @@ export function PartnershipsSponsors() {
                       next generation. Mentorship programs include structured curriculum, regular check-ins, and
                       measurable outcomes.
                     </p>
-                    <Button className="w-full">Propose a Mentorship Program</Button>
+                    <Button className="w-full" onClick={() => { setMentorshipMessage("Mentorship proposal form opened. Complete the partnership application below."); setActiveTab("apply") }}>Propose a Mentorship Program</Button>
                   </CardContent>
                 </Card>
               </CardContent>
@@ -751,7 +751,7 @@ export function PartnershipsSponsors() {
                           graduation rates, and employment outcomes. Platinum sponsors get access to a real-time impact
                           dashboard.
                         </p>
-                        <Button variant="outline">View Sample Report</Button>
+                        <Button variant="outline" onClick={() => setMentorshipMessage("Sample impact report: student progress, scholarships awarded, graduation and employment outcomes." )}>View Sample Report</Button>
                       </div>
                     </div>
                   </CardContent>
@@ -941,7 +941,7 @@ export function PartnershipsSponsors() {
                       <div className="text-sm">
                         <span className="text-muted-foreground">Funding Requested:</span> π5,000
                       </div>
-                      <Button variant="outline" size="sm" className="w-full mt-2 bg-transparent">
+                      <Button variant="outline" size="sm" className="w-full mt-2 bg-transparent" onClick={() => setMentorshipMessage("Application details are shown above. Status: Under Review.")}>
                         View Application Details
                       </Button>
                     </CardContent>

@@ -127,6 +127,7 @@ const schoolBuses = [
 ]
 
 export function StudentTransport() {
+  const [activeTab, setActiveTab] = useState("routes")
   const [selectedRoute, setSelectedRoute] = useState("")
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedCountry, setSelectedCountry] = useState("all")
@@ -165,7 +166,7 @@ export function StudentTransport() {
         </CardContent>
       </Card>}
 
-      <Tabs defaultValue="routes" className="space-y-6">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList className="grid h-auto w-full grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 max-w-3xl">
           <TabsTrigger value="routes" className="min-h-10 whitespace-normal py-2">
             <Bus className="w-4 h-4 mr-2" />
@@ -345,7 +346,7 @@ export function StudentTransport() {
                     <Phone className="w-4 h-4" />
                     {bus.contact}
                   </div>
-                  <Button className="w-full bg-transparent" variant="outline">
+                  <Button className="w-full bg-transparent" variant="outline" onClick={() => { setSearchQuery(bus.school); setActiveTab("routes") }}>
                     View Routes & Schedule
                   </Button>
                 </CardContent>
@@ -388,7 +389,7 @@ export function StudentTransport() {
                   </div>
                 </div>
               </div>
-              <Button className="w-full">
+              <Button className="w-full" onClick={() => setActiveTab("my-passes")}>
                 <Navigation className="w-4 h-4 mr-2" />
                 Enable Live Tracking
               </Button>
@@ -426,11 +427,11 @@ export function StudentTransport() {
                       <span>Valid until: {booking.validUntil}</span>
                     </div>
                     <div className="flex gap-2">
-                      <Button className="flex-1 bg-transparent" variant="outline">
+                      <Button className="flex-1 bg-transparent" variant="outline" onClick={() => setActiveTab("tracking")}>
                         <Navigation className="w-4 h-4 mr-2" />
                         Track Bus
                       </Button>
-                      <Button className="flex-1 bg-transparent" variant="outline">
+                      <Button className="flex-1 bg-transparent" variant="outline" onClick={() => window.location.assign("/history")}>
                         View Receipt
                       </Button>
                     </div>
@@ -442,7 +443,7 @@ export function StudentTransport() {
                 <CardContent className="py-8 text-center">
                   <Bus className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
                   <p className="text-sm text-muted-foreground mb-4">No additional passes yet</p>
-                  <Button variant="default">Browse Routes</Button>
+                  <Button variant="default" onClick={() => setActiveTab("routes")}>Browse Routes</Button>
                 </CardContent>
               </Card>
             </CardContent>

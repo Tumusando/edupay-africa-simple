@@ -147,6 +147,14 @@ export function FlightTickets() {
     document.getElementById("pi-service-checkout")?.scrollIntoView({ behavior: "smooth", block: "center" })
   }
 
+  const selectAdditionalService = (service: typeof additionalServices[number]) => {
+    const totalPi = referenceUsdToPi(service.priceUsd.toFixed(2))
+    const context = { orderId: `flight-service-${Date.now()}`, orderName: service.title, supplier: "EduPay Africa Travel Services", totalUsd: service.priceUsd.toFixed(2), totalPi, routeName: "Additional travel service", school: service.title, country: "East Africa", price: `USD ${service.priceUsd.toFixed(2)} · ${totalPi} Pi reference` }
+    try { sessionStorage.setItem("edupay-flights-context", JSON.stringify(context)) } catch { /* Optional flight context only. */ }
+    window.dispatchEvent(new CustomEvent("edupay-service-context-updated", { detail: { serviceId: "flights", context } }))
+    document.getElementById("pi-service-checkout")?.scrollIntoView({ behavior: "smooth", block: "center" })
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <div className="bg-gradient-to-b from-primary/10 to-background py-8 md:py-12">
@@ -353,7 +361,7 @@ export function FlightTickets() {
                         <p className="text-sm text-muted-foreground mb-3">{service.description}</p>
                         <div className="flex items-center justify-between">
                           <span className="text-lg font-bold text-primary">USD {service.priceUsd.toFixed(2)}<span className="block text-xs font-normal text-muted-foreground">{referenceUsdToPi(service.priceUsd.toFixed(2))} Pi GCV reference</span></span>
-                          <Button size="sm" variant="outline">
+                          <Button size="sm" variant="outline" onClick={() => selectAdditionalService(service)}>
                             Add Service
                           </Button>
                         </div>
