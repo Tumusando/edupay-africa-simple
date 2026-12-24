@@ -17,7 +17,7 @@ const payerFlows = {
 } as const;
 type PayerFlow = keyof typeof payerFlows;
 
-export function FeeManagement() {
+export function FeeManagement({ view = "payable" }: { view?: "payable" | "paid" }) {
   const [payerFlow, setPayerFlow] = useState<PayerFlow | null>(null);
   const [online, setOnline] = useState(true);
   useEffect(() => {
@@ -51,18 +51,18 @@ export function FeeManagement() {
   const [lastReceipt, setLastReceipt] = useState<string | null>(null);
   const [pending, setPending] = useState<Record<string, string>>({});
   const [accountPendingPaymentIds, setAccountPendingPaymentIds] = useState<string[]>([]);
-  const [showPaidInvoices, setShowPaidInvoices] = useState(false);
   const invoiceTerm = (title: string) => title.match(/Term [123]/)?.[0] || "Other / not specified";
   const matchesTerm = (invoice: SchoolFeeInvoice) => selectedTerm === "all" || invoiceTerm(invoice.feeTitle) === selectedTerm;
-  const assignedTuitionInvoices = invoices.filter(invoice => invoice.feeCategory === "tuition" && matchesTerm(invoice) && (!selectedInvoice || invoice.invoiceNumber === selectedInvoice) && (!studentCode || invoice.studentCode === studentCode));
-  const openTuitionInvoices = assignedTuitionInvoices.filter(invoice => invoice.status === "open");
+  const matchingTuitionInvoices = invoices.filter(invoice => invoice.feeCategory === "tuition" && matchesTerm(invoice) && (!selectedInvoice || invoice.invoiceNumber === selectedInvoice) && (!studentCode || invoice.studentCode === studentCode));
+  const assignedTuitionInvoices = matchingTuitionInvoices.filter(invoice => view === "paid" ? invoice.status === "paid" : invoice.status === "open");
+  const openTuitionInvoices = view === "payable" ? assignedTuitionInvoices : [];
   const refresh = async (token: string) => {
     const data = await piRequest("/api/school-fees", token);
     setInvoices(data.invoices); setPaymentsEnabled(data.paymentsEnabled);
   };
   const refreshInvoices = async () => {
     if (!auth || busy || !online) return;
-    setBusy(true); setMessage(""); setShowPaidInvoices(false);
+    setBusy(true); setMessage("");
     try {
       await refresh(auth.accessToken);
       setMessage("Invoices refreshed. A new invoice will appear here after the school assigns it to this Pi account.");
@@ -162,6 +162,7 @@ export function FeeManagement() {
     <Link href="/" className="inline-flex items-center gap-2 text-sm text-primary"><ArrowLeft size={16} /> EduPay Africa</Link>
     <div className="mt-8 flex items-center gap-3"><Wallet className="text-primary" size={32} /><h1 className="text-3xl font-bold">School fees</h1></div>
     <p className="mt-3 text-muted-foreground">View your school-issued invoices, pay with Pi, and keep your payment receipts.</p>
+    <nav aria-label="School fee invoice views" className="mt-5 flex flex-wrap gap-3 rounded-lg border bg-muted/30 p-3 text-sm"><Link className={view === "payable" ? "rounded-md bg-primary px-3 py-2 text-primary-foreground" : "rounded-md px-3 py-2 text-primary underline"} href="/fees">Invoices to pay</Link><Link className={view === "paid" ? "rounded-md bg-primary px-3 py-2 text-primary-foreground" : "rounded-md px-3 py-2 text-primary underline"} href="/fees/paid">Paid invoices</Link></nav>
     <p className="mt-4 rounded-lg border p-3 text-sm">{PI_PAYMENT_CONFIG.network === "mainnet" ? "Pi Mainnet" : "Test environment — " + PI_PAYMENT_CONFIG.network + ". Test payments do not settle real school fees."}</p>
     <fieldset className="mt-6" disabled={busy}>
       <legend className="font-semibold">Who are you paying for?</legend>
@@ -203,25 +204,25 @@ export function FeeManagement() {
       <section className="mt-6 rounded-lg border p-4">
         <label htmlFor="edupay-code" className="font-semibold">Choose a learner by EduPay student code</label>
         <input id="edupay-code" className="mt-2 w-full rounded border bg-background p-3" value={studentCode} maxLength={36} placeholder="EDU-..."
-          onChange={e => { setStudentCode(e.target.value.toUpperCase().trim()); setSelectedInvoice(null); setAccepted(false); setShowPaidInvoices(false); }} />
+          onChange={e => { setStudentCode(e.target.value.toUpperCase().trim()); setSelectedInvoice(null); setAccepted(false); }} />
         <p className="mt-2 text-sm">Use the unique code supplied by the school. A student number identifies one learner and stays the same; a new payment uses a new school invoice, not a new number. Parents and sponsors can select several assigned learners below.</p>
-        {!!studentCode && <Button variant="link" onClick={() => { setStudentCode(""); setShowPaidInvoices(false); }}>Show all assigned learners</Button>}
+        {!!studentCode && <Button variant="link" onClick={() => setStudentCode("")}>Show all assigned learners</Button>}
         {studentCode && !invoices.some(i => i.studentCode === studentCode) && <p role="status">No assigned invoice matches this code. Check the code or ask the school to confirm your payer assignment.</p>}
         <p className="mt-4 text-sm font-semibold">Assigned learners</p>
         <div className="mt-2 flex flex-wrap gap-2">{Array.from(new Map(invoices.filter(i => i.feeCategory === "tuition" && matchesTerm(i) && i.studentCode).map(i => [i.studentCode!,i])).values()).map(i =>
-          <Button key={i.studentCode} variant={studentCode === i.studentCode ? "default" : "outline"} onClick={() => { setStudentCode(i.studentCode!); setSelectedInvoice(null); setAccepted(false); setShowPaidInvoices(false); }}>{i.studentName} · {i.studentCode}</Button>)}</div>
+          <Button key={i.studentCode} variant={studentCode === i.studentCode ? "default" : "outline"} onClick={() => { setStudentCode(i.studentCode!); setSelectedInvoice(null); setAccepted(false); }}>{i.studentName} · {i.studentCode}</Button>)}</div>
         {!invoices.some(i => i.feeCategory === "tuition" && i.studentCode) && <p className="mt-2 text-sm text-muted-foreground">No learners are assigned yet. Ask the school to assign each learner using that learner&apos;s own student number.</p>}
       </section>
       <label className="mt-5 block font-semibold">Academic term to pay
-        <select className="mt-2 block w-full rounded border bg-background p-3" value={selectedTerm} onChange={e => { setSelectedTerm(e.target.value); setSelectedInvoice(null); setAccepted(false); setShowPaidInvoices(false); window.setTimeout(() => document.getElementById("school-fee-invoices")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}>
+        <select className="mt-2 block w-full rounded border bg-background p-3" value={selectedTerm} onChange={e => { setSelectedTerm(e.target.value); setSelectedInvoice(null); setAccepted(false); window.setTimeout(() => document.getElementById("school-fee-invoices")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}>
           <option value="all">All assigned terms</option><option>Term 1</option><option>Term 2</option><option>Term 3</option><option>Other / not specified</option>
         </select>
       </label>
-      {!invoices.some(invoice => invoice.feeCategory === "tuition" && matchesTerm(invoice)) && <Card className="mt-6"><CardContent className="pt-6"><h2 className="font-semibold">No school-fee invoice assigned for this term</h2><p className="mt-2 text-muted-foreground">Ask the participating school to issue a tuition invoice for this term and payer Pi account. Other EduPay services are separate and do not appear here.</p><Button className="mt-4" variant="outline" onClick={() => setSelectedTerm("all")}>Show all assigned terms</Button></CardContent></Card>}
+      {!matchingTuitionInvoices.length && <Card className="mt-6"><CardContent className="pt-6"><h2 className="font-semibold">No school-fee invoice assigned for this term</h2><p className="mt-2 text-muted-foreground">Ask the participating school to issue a tuition invoice for this term and payer Pi account. Other EduPay services are separate and do not appear here.</p><Button className="mt-4" variant="outline" onClick={() => setSelectedTerm("all")}>Show all assigned terms</Button></CardContent></Card>}
       {selectedInvoice && <div className="mt-5 rounded-lg border p-4"><p>{invoices.some(invoice => invoice.invoiceNumber === selectedInvoice && invoice.feeCategory === "tuition") ? "Showing your school-fee invoice." : "This is not an assigned school-fee invoice. Ask the school to check the payer assignment."}</p><Button variant="link" onClick={() => setSelectedInvoice(null)}>Show all school-fee invoices</Button></div>}
-      {assignedTuitionInvoices.length > 0 && openTuitionInvoices.length === 0 && <Card className="mt-6 border-amber-500/50 bg-amber-50"><CardContent className="pt-6 text-amber-950"><h2 className="font-semibold">No invoice is ready for payment</h2><p className="mt-2 text-sm">The invoices currently assigned to this Pi account are already paid. That payment is complete and must not be duplicated.</p><ol className="mt-3 list-decimal space-y-1 pl-5 text-sm"><li>Ask the school to issue a new invoice for the next term, another child, or another authorized school charge.</li><li>The school must use a new bill reference and assign it to this Pi account.</li><li>Click Refresh after the school confirms it; the new invoice will show its own Pay with Pi button.</li></ol><div className="mt-4 flex flex-wrap gap-3"><Button disabled={busy || !online} onClick={refreshInvoices}><RefreshCw size={16} className="mr-2" />Refresh for a new invoice</Button><Button variant="outline" onClick={() => setShowPaidInvoices(true)}>View paid invoices</Button></div></CardContent></Card>}
-      {openTuitionInvoices.length > 0 && <label className="mt-6 flex items-start gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm"><input className="mt-1" type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)} /><span>I have checked the student, school, selected term and amount. I understand the <Link className="underline" href="/terms">payment terms</Link>.</span></label>}
-      <div id="school-fee-invoices" className="mt-6 scroll-mt-5 space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">{showPaidInvoices ? "Paid school-fee invoices" : openTuitionInvoices.length ? "School-fee invoices ready to pay" : "School-fee payment history"}</h2>{assignedTuitionInvoices.some(invoice => invoice.status === "paid") && <Button variant="link" onClick={() => setShowPaidInvoices(value => !value)}>{showPaidInvoices ? "Hide paid invoices" : "Show paid invoices"}</Button>}</div>{assignedTuitionInvoices.filter(invoice => showPaidInvoices || invoice.status !== "paid").map(invoice => {
+      {view === "payable" && matchingTuitionInvoices.length > 0 && assignedTuitionInvoices.length === 0 && <Card className="mt-6 border-amber-500/50 bg-amber-50"><CardContent className="pt-6 text-amber-950"><h2 className="font-semibold">No invoice is ready for payment</h2><p className="mt-2 text-sm">The invoices assigned to this Pi account are already paid. That payment is complete and must not be duplicated.</p><p className="mt-3 text-sm">Ask the school administrator to issue a new invoice with a new bill reference, then click Refresh. It will appear here with Pay with Pi.</p><Button className="mt-4" disabled={busy || !online} onClick={refreshInvoices}><RefreshCw size={16} className="mr-2" />Refresh for a new invoice</Button></CardContent></Card>}
+      {view === "payable" && openTuitionInvoices.length > 0 && <label className="mt-6 flex items-start gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm"><input className="mt-1" type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)} /><span>I have checked the student, school, selected term and amount. I understand the <Link className="underline" href="/terms">payment terms</Link>.</span></label>}
+      {(view === "paid" || assignedTuitionInvoices.length > 0) && <div id="school-fee-invoices" className="mt-6 scroll-mt-5 space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">{view === "paid" ? "Paid school-fee invoices" : "School-fee invoices ready to pay"}</h2>{view === "paid" && <Link className="text-sm text-primary underline" href="/fees">Back to invoices to pay</Link>}</div>{assignedTuitionInvoices.map(invoice => {
         const id = invoice.pendingPaymentId || pending[invoice.invoiceNumber];
         return <Card key={invoice.invoiceNumber}><CardHeader>
           <p className="text-sm text-muted-foreground">{invoice.schoolName} · {invoice.invoiceNumber}</p>
@@ -266,7 +267,7 @@ export function FeeManagement() {
             <a className="mt-2 inline-block break-all text-sm text-primary underline" href={qrImages[invoice.invoiceNumber].url}>Open invoice link</a>
           </div>}
         </CardContent></Card>;
-      })}</div>
+      })}</div>}
       {!paymentsEnabled && <p className="mt-4">Payments are not enabled for this deployment yet.</p>}
     </>}
 
