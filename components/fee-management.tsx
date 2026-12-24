@@ -181,6 +181,10 @@ export function FeeManagement() {
         <strong>{payerFlows[payerFlow].title} payment</strong>
         <p className="mt-1">Pi account <strong>{auth.user.username}</strong> is paying for the selected learner. The student name and student number below identify the learner; the payer remains the connected Pi account.</p>
       </div>}
+      <div className="mt-4 rounded-lg border border-sky-500/40 bg-sky-50 p-4 text-sm text-sky-950">
+        <strong>School fees only</strong>
+        <p className="mt-1">This page shows school-issued tuition invoices only. The academic term is set by the school and appears in the invoice description, for example “Term 2 — Tuition”. To test another term, the school must issue a new invoice with a new bill reference; the payer should not change the term here.</p>
+      </div>
       <section className="mt-6 rounded-lg border p-4">
         <label htmlFor="edupay-code" className="font-semibold">Find a learner by EduPay student code</label>
         <input id="edupay-code" className="mt-2 w-full rounded border bg-background p-3" value={studentCode} maxLength={36} placeholder="EDU-..."
