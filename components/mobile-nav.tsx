@@ -41,7 +41,7 @@ export function MobileNav() {
             <Button variant="ghost" onClick={() => scrollToSection("features")}>
               Features
             </Button>
-            <Button>Get Started</Button>
+            <Button onClick={() => scrollToSection("services")}>Get Started</Button>
           </div>
         </div>
 
@@ -63,7 +63,7 @@ export function MobileNav() {
               <Users className="w-4 h-4" />
               For Schools
             </Button>
-            <Button className="w-full">Get Started</Button>
+            <Button className="w-full" onClick={() => scrollToSection("services")}>Get Started</Button>
           </div>
         )}
       </div>

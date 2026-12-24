@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button"
+import Link from "next/link"
 import { Card, CardContent } from "@/components/ui/card"
 import { ArrowRight, School, UserCircle, Building2 } from "lucide-react"
 
@@ -45,12 +46,16 @@ export function CTASection() {
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Button size="lg" className="text-base">
+              <Button size="lg" className="text-base" asChild>
+                <Link href="#services">
                 Start Free Today
                 <ArrowRight className="w-4 h-4 ml-2" />
+                </Link>
               </Button>
-              <Button size="lg" variant="outline" className="text-base bg-transparent">
+              <Button size="lg" variant="outline" className="text-base bg-transparent" asChild>
+                <Link href="/support">
                 Contact Us
+                </Link>
               </Button>
             </div>
 

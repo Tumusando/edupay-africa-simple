@@ -52,11 +52,11 @@ export function StudentRegistration() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Button className="w-full">
+              <Button className="w-full" onClick={() => window.location.assign("/learning")}>
                 Browse Courses
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
-              <Button variant="outline" className="w-full bg-transparent">
+              <Button variant="outline" className="w-full bg-transparent" onClick={() => window.location.assign("/history")}>
                 View Dashboard
               </Button>
             </div>
