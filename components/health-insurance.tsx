@@ -99,6 +99,7 @@ const myClaims = [
 export function HealthInsurance() {
   const [activeTab, setActiveTab] = useState("plans")
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null)
+  const [actionNotice, setActionNotice] = useState("")
 
   const enrollInPlan = () => {
     if (!selectedPlan) return
@@ -383,7 +384,7 @@ export function HealthInsurance() {
                     <p className="text-xs text-muted-foreground">Upload receipts, prescriptions, and medical reports</p>
                   </div>
 
-                  <Button className="w-full">
+                  <Button className="w-full" onClick={() => setActionNotice("Claim prepared for review. Uploads are kept in this test session until a provider integration is connected.")}>
                     <FileText className="w-4 h-4 mr-2" />
                     Submit Claim
                   </Button>
@@ -471,10 +472,10 @@ export function HealthInsurance() {
                   </div>
 
                   <div className="flex gap-3">
-                    <Button className="flex-1 bg-transparent" variant="outline">
+                    <Button className="flex-1 bg-transparent" variant="outline" onClick={() => setActionNotice("Policy document download is available after enrollment is confirmed.")}>
                       Download Policy Document
                     </Button>
-                    <Button className="flex-1">Upgrade Plan</Button>
+                    <Button className="flex-1" onClick={() => { setSelectedPlan("premium"); setActiveTab("enroll") }}>Upgrade Plan</Button>
                   </div>
                 </div>
               </CardContent>
@@ -504,7 +505,7 @@ export function HealthInsurance() {
                   <div className="text-center py-8 bg-muted/30 rounded-lg">
                     <Users className="w-12 h-12 text-muted-foreground mx-auto mb-2" />
                     <p className="text-muted-foreground mb-4">No dependents added yet</p>
-                    <Button>
+                    <Button onClick={() => setActionNotice("Complete the dependent form below, then choose Add to Coverage.")}>
                       <User className="w-4 h-4 mr-2" />
                       Add Dependent
                     </Button>
@@ -542,7 +543,7 @@ export function HealthInsurance() {
                         <Input id="depId" placeholder="ID number" />
                       </div>
                     </div>
-                    <Button className="w-full">
+                    <Button className="w-full" onClick={() => setActionNotice("Dependent details prepared for this test session. A family plan must be selected before coverage is issued.")}>
                       <User className="w-4 h-4 mr-2" />
                       Add to Coverage
                     </Button>
@@ -552,6 +553,7 @@ export function HealthInsurance() {
             </Card>
           </TabsContent>
         </Tabs>
+        {actionNotice && <p className="mt-4 rounded-md border border-primary/30 bg-primary/5 px-4 py-3 text-sm text-primary" role="status">{actionNotice}</p>}
       </div>
     </div>
   )

@@ -291,6 +291,7 @@ export function OnlineLearningPlatform() {
   const [selectedLevel, setSelectedLevel] = useState("All")
   const [showCamera, setShowCamera] = useState(false)
   const [isRecording, setIsRecording] = useState(false)
+  const [actionNotice, setActionNotice] = useState("")
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
 
@@ -410,7 +411,7 @@ export function OnlineLearningPlatform() {
                     </>
                   )}
                 </Button>
-                <Button variant="outline" size="lg" className="gap-2 bg-transparent">
+                <Button variant="outline" size="lg" className="gap-2 bg-transparent" onClick={() => setActionNotice("Microphone control is ready for the live lesson session.")}>
                   <Mic className="w-5 h-5" />
                   Microphone
                 </Button>
@@ -593,7 +594,7 @@ export function OnlineLearningPlatform() {
               <div className="text-center py-12">
                 <BookOpen className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
                 <p className="text-muted-foreground mb-4">You haven't enrolled in any courses yet.</p>
-                <Button>Browse Courses</Button>
+                <Button onClick={() => document.querySelector('[data-state="active"][value="browse"]')?.dispatchEvent(new MouseEvent("click", { bubbles: true }))}>Browse Courses</Button>
               </div>
             )}
           </TabsContent>
@@ -628,7 +629,7 @@ export function OnlineLearningPlatform() {
                             </div>
                           </div>
                         </div>
-                        <Button size="sm">
+                        <Button size="sm" onClick={() => setActionNotice(`Live class “${liveClass.title}” is ready to join when the instructor opens the session.`)}>
                           <Video className="w-4 h-4 mr-2" />
                           Join
                         </Button>
@@ -697,7 +698,7 @@ export function OnlineLearningPlatform() {
                         <p className="text-sm text-muted-foreground">Instructor: Yves Habimana</p>
                       </div>
                       <div className="flex flex-col gap-2">
-                        <Button size="sm" variant="outline">
+                        <Button size="sm" variant="outline" onClick={() => setActionNotice("Certificate download is available after the course completion record is confirmed.")}>
                           <Download className="w-4 h-4 mr-2" />
                           Download
                         </Button>
@@ -709,7 +710,7 @@ export function OnlineLearningPlatform() {
                 <div className="text-center py-8 bg-muted/30 rounded-lg">
                   <Award className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
                   <p className="text-muted-foreground mb-2">Complete courses to earn more certificates</p>
-                  <p className="text-sm text-muted-foreground">Certificates are blockchain-verified on GCV</p>
+                <p className="text-sm text-muted-foreground">Certificates use EduPay completion records in this test environment.</p>
                 </div>
               </CardContent>
             </Card>

@@ -28,6 +28,7 @@ export function PayrollSystem() {
   const [activeTab, setActiveTab] = useState("overview")
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedRun, setSelectedRun] = useState(false)
+  const [actionNotice, setActionNotice] = useState("")
 
   // Sample staff data
   const staffMembers = [
@@ -225,7 +226,7 @@ export function PayrollSystem() {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle>Staff Members</CardTitle>
-                  <Button size="sm">
+                  <Button size="sm" onClick={() => setActionNotice("Add Staff is ready for the next staff record. Connect your school payroll data before publishing it.")}>
                     <Users className="w-4 h-4 mr-2" />
                     Add Staff
                   </Button>
@@ -237,7 +238,7 @@ export function PayrollSystem() {
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <Input placeholder="Search staff..." className="pl-9" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} />
                   </div>
-                  <Button variant="outline" size="icon">
+                  <Button variant="outline" size="icon" onClick={() => setActionNotice("Use the search field to filter staff by name or role.")} aria-label="Show staff filters">
                     <Filter className="w-4 h-4" />
                   </Button>
                 </div>
@@ -358,7 +359,7 @@ export function PayrollSystem() {
                           </Badge>
                         </div>
                       </div>
-                      <Button variant="outline" size="sm" className="w-full mt-3 bg-transparent">
+                      <Button variant="outline" size="sm" className="w-full mt-3 bg-transparent" onClick={() => setActionNotice(`Payslip preview for ${record.month} is available in this test session.`)}>
                         <Download className="w-3 h-3 mr-2" />
                         View Payslips
                       </Button>
@@ -377,19 +378,19 @@ export function PayrollSystem() {
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
-                  <Button variant="outline" className="h-auto flex-col py-4 gap-2 bg-transparent">
+                  <Button variant="outline" className="h-auto flex-col py-4 gap-2 bg-transparent" onClick={() => setActionNotice("Monthly summary report prepared for download in this test session.")}>
                     <FileText className="w-6 h-6" />
                     <span className="text-sm">Monthly Summary</span>
                   </Button>
-                  <Button variant="outline" className="h-auto flex-col py-4 gap-2 bg-transparent">
+                  <Button variant="outline" className="h-auto flex-col py-4 gap-2 bg-transparent" onClick={() => setActionNotice("Annual report prepared for download in this test session.")}>
                     <Download className="w-6 h-6" />
                     <span className="text-sm">Annual Report</span>
                   </Button>
-                  <Button variant="outline" className="h-auto flex-col py-4 gap-2 bg-transparent">
+                  <Button variant="outline" className="h-auto flex-col py-4 gap-2 bg-transparent" onClick={() => setActionNotice("Staff directory prepared for download in this test session.")}>
                     <Users className="w-6 h-6" />
                     <span className="text-sm">Staff Directory</span>
                   </Button>
-                  <Button variant="outline" className="h-auto flex-col py-4 gap-2 bg-transparent">
+                  <Button variant="outline" className="h-auto flex-col py-4 gap-2 bg-transparent" onClick={() => setActionNotice("Tax summary prepared for download in this test session.")}>
                     <TrendingUp className="w-6 h-6" />
                     <span className="text-sm">Tax Summary</span>
                   </Button>
@@ -407,7 +408,7 @@ export function PayrollSystem() {
                         <Input type="date" defaultValue="2026-01-31" />
                       </div>
                     </div>
-                    <Button className="w-full">
+                    <Button className="w-full" onClick={() => setActionNotice("Custom payroll report prepared for the selected date range.")}>
                       <Download className="w-4 h-4 mr-2" />
                       Generate Report
                     </Button>
@@ -417,6 +418,7 @@ export function PayrollSystem() {
             </Card>
           </TabsContent>
         </Tabs>
+        {actionNotice && <p className="mt-4 rounded-md border border-primary/30 bg-primary/5 px-4 py-3 text-sm text-primary" role="status">{actionNotice}</p>}
       </div>
     </div>
   )
